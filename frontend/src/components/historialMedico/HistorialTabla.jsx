@@ -17,6 +17,30 @@ function textoInsumos(insumos) {
     .join(', ')
 }
 
+// columna: el nombre que entiende el backend ('animal', 'fecha', ...)
+// orden: el orden actual { columna, direccion } que guarda HistorialSection
+// aria-sort le dice al lector de pantalla si la columna está ordenada y hacia dónde.
+function EncabezadoOrdenable({ columna, texto, orden, onOrdenar }) {
+  const activa = orden.columna === columna
+  const ascendente = orden.direccion === 'asc'
+
+  // title: lo que hará el próximo click (aparece al dejar el mouse sobre el encabezado)
+  let siguiente = 'Ordenar de menor a mayor'
+  if (activa && ascendente) siguiente = 'Ordenar de mayor a menor'
+  if (activa && !ascendente) siguiente = 'Volver al orden de registro'
+
+  return (
+    <th scope="col" aria-sort={activa ? (ascendente ? 'ascending' : 'descending') : 'none'}>
+      <button className="historial-orden-boton" type="button" onClick={() => onOrdenar(columna)} title={siguiente}>
+        {texto}
+        <span className="historial-orden-flecha" aria-hidden="true">
+          {activa ? (ascendente ? ' ▲' : ' ▼') : ''}
+        </span>
+      </button>
+    </th>
+  )
+}
+
 // Tabla del historial médico con su paginación. Este componente solo muestra datos:
 // no pide nada al backend
 export default function HistorialTabla({
@@ -27,7 +51,13 @@ export default function HistorialTabla({
   seleccionadoId,
   onSeleccionar,
   onCambiarPagina,
+  orden,
+  onOrdenar,
 }) {
+  // Click en una fila o en su casilla: si ya estaba seleccionada se deselecciona (null),
+  // si no, pasa a ser la seleccionada. Es lo mismo que hace la tabla de Animales.
+  const alternarSeleccion = (id) => onSeleccionar(id === seleccionadoId ? null : id)
+
   return (
     // el encabezado, con el título a la izquierda y la paginación a la derecha
     <div className="historial-tabla-bloque">
@@ -65,11 +95,13 @@ export default function HistorialTabla({
           <thead>
             <tr>
               <th scope="col">Seleccionar</th>
-              <th scope="col">Nombre</th>
-              <th scope="col">Tipo de tratamiento</th>
-              <th scope="col">Fecha</th>
-              <th scope="col">Veterinario</th>
-              <th scope="col">Insumos</th>
+              {/* Nombre, tratamiento y veterinario se ordenan de la A a la Z, la fecha
+                  de la más antigua a la más reciente, e Insumos por cuántos se usaron */}
+              <EncabezadoOrdenable columna="animal" texto="Nombre" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="tratamiento" texto="Tipo de tratamiento" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="fecha" texto="Fecha" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="veterinario" texto="Veterinario" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="insumos" texto="Insumos" orden={orden} onOrdenar={onOrdenar} />
             </tr>
           </thead>
           <tbody>
@@ -84,15 +116,17 @@ export default function HistorialTabla({
                 <tr
                   key={registro.id_historial}
                   className={registro.id_historial === seleccionadoId ? 'is-selected' : ''}
-                  onClick={() => onSeleccionar(registro.id_historial)}
+                  onClick={() => alternarSeleccion(registro.id_historial)}
                 >
                   <td>
+                    {/* checkbox en vez de radio se puede desmarcar.
+                        stopPropagation evita que el click llegue también a la fila*/}
                     <input
-                      type="radio"
-                      name="historial-seleccionado"
+                      type="checkbox"
                       aria-label={`Seleccionar registro ${registro.id_historial}`}
                       checked={registro.id_historial === seleccionadoId}
-                      onChange={() => onSeleccionar(registro.id_historial)}
+                      onChange={() => alternarSeleccion(registro.id_historial)}
+                      onClick={(event) => event.stopPropagation()}
                     />
                   </td>
                   {/* El nombre viene del animal relacionado (animales.nombre_animal) */}

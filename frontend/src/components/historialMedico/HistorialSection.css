@@ -247,6 +247,30 @@
   white-space: nowrap;
 }
 
+/* Encabezados que ordenan la tabla: mismo diseño que .inventory-sort-button
+   de InventorySection.css (texto en negrita, subrayado al pasar el mouse y flecha verde) */
+.historial-orden-boton {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.historial-orden-boton:hover,
+.historial-orden-boton:focus-visible {
+  color: #064c3e;
+  text-decoration: underline;
+}
+
+.historial-orden-flecha {
+  color: #064c3e;
+  font-size: 0.75em;
+}
+
 .historial-tabla tbody tr {
   cursor: pointer;
 }
