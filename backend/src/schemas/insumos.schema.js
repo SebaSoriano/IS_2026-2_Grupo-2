@@ -4,8 +4,9 @@ const fecha = z.string()
   .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Debe ser una fecha válida')
   .transform((value) => new Date(value));
 
-function getTodayDateString() {
+function getTomorrowDateString() {
   const today = new Date();
+  today.setDate(today.getDate() + 1);
   const month = String(today.getMonth() + 1).padStart(2, '0');
   const day = String(today.getDate()).padStart(2, '0');
   return `${today.getFullYear()}-${month}-${day}`;
@@ -21,8 +22,8 @@ function isValidDateOnly(value) {
 const fechaVencimiento = z.string()
   .refine(isValidDateOnly, 'Debe ser una fecha válida')
   .pipe(z.string().refine(
-    (value) => value >= getTodayDateString(),
-    'La fecha de vencimiento no puede ser anterior al día actual',
+    (value) => value >= getTomorrowDateString(),
+    'La fecha de vencimiento debe ser posterior al día actual',
   ))
   .transform((value) => new Date(value));
 

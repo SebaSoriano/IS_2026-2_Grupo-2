@@ -43,6 +43,14 @@ function getTodayDateString() {
   return `${today.getFullYear()}-${month}-${day}`
 }
 
+function getTomorrowDateString() {
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const month = String(tomorrow.getMonth() + 1).padStart(2, '0')
+  const day = String(tomorrow.getDate()).padStart(2, '0')
+  return `${tomorrow.getFullYear()}-${month}-${day}`
+}
+
 function formFromInsumo(insumo) {
   const dateForInput = (value) =>
     value ? new Date(value).toISOString().slice(0, 10) : ''
@@ -74,10 +82,11 @@ export default function InventoryForm({
     isEditing ? formFromInsumo(insumo) : EMPTY_FORM,
   )
   const todayDateString = getTodayDateString()
-  const unchangedPastExpiration =
+  const tomorrowDateString = getTomorrowDateString()
+  const unchangedNonFutureExpiration =
     isEditing &&
     form.fecha_vencimiento === originalExpirationDate &&
-    originalExpirationDate < todayDateString
+    originalExpirationDate <= todayDateString
   const [formErrors, setFormErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -171,7 +180,7 @@ export default function InventoryForm({
       cantidad: Number(form.cantidad),
     }
 
-    if (unchangedPastExpiration) {
+    if (unchangedNonFutureExpiration) {
       delete payload.fecha_vencimiento
     }
 
@@ -390,7 +399,7 @@ export default function InventoryForm({
           <input
             name="fecha_vencimiento"
             type="date"
-            min={unchangedPastExpiration ? undefined : todayDateString}
+            min={unchangedNonFutureExpiration ? undefined : tomorrowDateString}
             value={form.fecha_vencimiento}
             onChange={updateFormField}
             aria-invalid={Boolean(formErrors.fecha_vencimiento)}

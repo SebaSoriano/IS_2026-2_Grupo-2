@@ -23,7 +23,7 @@ function isExpired(insumo) {
     String(today.getDate()).padStart(2, '0'),
   ].join('-')
 
-  return expirationDate.toISOString().slice(0, 10) < todayDateString
+  return expirationDate.toISOString().slice(0, 10) <= todayDateString
 }
 
 function getInsumoSortValue(insumo, key) {
