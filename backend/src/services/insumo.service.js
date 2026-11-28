@@ -43,12 +43,16 @@ export async function getInsumoById(id) {
 
 // Un insumo de tipo "estado" empieza con su envase cerrado (o terminado, si se registra con 0 envases).
 // Los de tipo "contable" no usan estado_envase, así que queda en null.
-export async function createInsumo(data) {
-  if (data.tipo_control === 'estado') {
-    data.estado_envase = data.cantidad > 0 ? 'cerrado' : 'terminado';
+export async function createInsumo(data, rut_usuario) {
+  const datosInsumo = {
+    ...data,
+    rut_usuario,
+  };
+  if (datosInsumo.tipo_control === 'estado') {
+    datosInsumo.estado_envase = datosInsumo.cantidad > 0 ? 'cerrado' : 'terminado';
   }
   return prisma.insumo.create({
-    data,
+    data: datosInsumo,
     include: { usuario: usuarioPublico },
   });
 }
@@ -58,20 +62,23 @@ export async function createInsumo(data) {
 // - si estaba "terminado" y se reponen envases (por ejemplo llegaron 4 frascos), vuelve a "cerrado".
 // En los demás casos el estado no cambia: un frasco abierto sigue abierto aunque lleguen más.
 export async function updateInsumo(id, data) {
-  if (data.cantidad !== undefined) {
+  // El usuario que registró el insumo no se puede cambiar al modificar el registro.
+  const { rut_usuario: _rutUsuario, ...datosInsumo } = data;
+
+  if (datosInsumo.cantidad !== undefined) {
     const anterior = await prisma.insumo.findUnique({ where: { id } });
     if (anterior?.tipo_control === 'estado') {
-      if (data.cantidad === 0) {
-        data.estado_envase = 'terminado';
-        data.fecha_apertura = null;
+      if (datosInsumo.cantidad === 0) {
+        datosInsumo.estado_envase = 'terminado';
+        datosInsumo.fecha_apertura = null;
       } else if (anterior.estado_envase === 'terminado') {
-        data.estado_envase = 'cerrado';
+        datosInsumo.estado_envase = 'cerrado';
       }
     }
   }
   return prisma.insumo.update({
     where: { id },
-    data,
+    data: datosInsumo,
     include: { usuario: usuarioPublico },
   });
 }

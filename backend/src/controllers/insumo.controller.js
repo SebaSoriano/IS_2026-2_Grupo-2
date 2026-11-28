@@ -66,7 +66,7 @@ export async function getInsumo(req, res) {
 
 export async function createInsumo(req, res) {
   try {
-    const insumo = await createInsumoRecord(req.body);
+    const insumo = await createInsumoRecord(req.body, req.usuario.rut);
     return res.status(201).json(insumo);
   } catch (error) {
     return handleDatabaseError(error, res);
