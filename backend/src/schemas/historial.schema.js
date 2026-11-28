@@ -15,7 +15,6 @@ const historialSchema = z.object({
   observaciones:     z.string().trim().max(500, 'Debe tener como máximo 500 caracteres').nullable().optional(),
 });
 
-// un insumo usado en el tratamiento: cuál es (su id en la tabla Insumo) y cuánto se usó.
 // La cantidad va en la unidad de medida del insumo (unidades, kg o g).
 // El mínimo es 1 y el máximo es el mismo que acepta el inventario (99999, ver insumos.schema.js).
 // La cantidad es opcional (o null) porque los insumos de tipo "estado" (un frasco, un bidón)
@@ -27,6 +26,8 @@ const insumoUsadoSchema = z.object({
   cantidad:  z.number().int('Debe ser un número entero').positive('Debe usar al menos 1').max(99_999, 'No puede superar 99999')
     .nullable()
     .optional(),
+  // botón "Se terminó" del formulario
+  envase_terminado: z.boolean('Debe ser verdadero o falso').default(false),
 });
 
 // lista de insumos usados
