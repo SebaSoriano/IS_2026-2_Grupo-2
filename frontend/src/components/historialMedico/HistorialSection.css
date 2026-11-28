@@ -190,6 +190,37 @@
   border-radius: 8px;
 }
 
+/* Bloque de la tabla del historial: borde, encabezado (título + paginación) y la tabla.
+   Usa el mismo borde que .historial-tabla-scroll, que sigue usándose en "Ver tratamientos" */
+.historial-tabla-bloque {
+  border: 1px solid #c3eeee;
+  border-radius: 8px;
+}
+
+/* título a la izquierda y paginación a la derecha del todo (space-between los separa).
+   flex-wrap: en pantallas angostas la paginación baja a una segunda línea en vez de salirse */
+.historial-tabla-bloque__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px;
+}
+
+/* mismo aspecto que tenía el caption: el h3 trae márgenes y tamaño propios que se quitan */
+.historial-tabla-bloque__titulo {
+  margin: 0;
+  color: #173d3e;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* solo la tabla se desliza de lado si no cabe; el encabezado queda quieto */
+.historial-tabla-bloque__scroll {
+  overflow-x: auto;
+}
+
 .historial-tabla {
   width: 100%;
   border-collapse: collapse;
