@@ -11,6 +11,13 @@ import { usePermisos } from '../../sesion/sesion.js'
 // Cantidad de registros por página. El backend acepta entre 1 y 100.
 const REGISTROS_POR_PAGINA = 15
 
+// Lo que se agrega a la URL del backend según el orden elegido, por ejemplo
+// { orden: 'animal', direccion: 'desc' } -> "?orden=animal&direccion=desc".
+// Si no hay columna elegida no se manda nada y el backend usa el orden de registro.
+function parametrosDeOrden(orden) {
+  return orden.columna ? { orden: orden.columna, direccion: orden.direccion } : {}
+}
+
 // Pestaña "Historial Médico". Este componente es el que guarda el estado y habla con el backend;
 // HistorialFiltros, HistorialTabla y HistorialTarjetas solo muestran datos y le avisan lo que hace el usuario.
 export default function HistorialSection() {
@@ -26,6 +33,10 @@ export default function HistorialSection() {
   // Filtros aplicados (los que se mandaron con "Buscar") y página actual
   const [filtros, setFiltros] = useState({})
   const [pagina, setPagina] = useState(1)
+  // Orden elegido con las flechas de los encabezados de la tabla.
+  // columna null = orden de registro (lo más reciente primero), que es el orden normal.
+  // direccion: 'asc' (A-Z, fecha más antigua primero) o 'desc' (al revés)
+  const [orden, setOrden] = useState({ columna: null, direccion: 'asc' })
   // id del registro seleccionado en la tabla (null = ninguno)
   const [seleccionadoId, setSeleccionadoId] = useState(null)
   // Cada vez que este número cambia, la tabla se vuelve a pedir al backend
@@ -54,7 +65,7 @@ export default function HistorialSection() {
   useEffect(() => {
     let cancelado = false
 
-    getHistoriales({ ...filtros, pagina, limite: REGISTROS_POR_PAGINA })
+    getHistoriales({ ...filtros, ...parametrosDeOrden(orden), pagina, limite: REGISTROS_POR_PAGINA })
       .then((respuesta) => {
         if (cancelado) return
         setRegistros(respuesta.registros)
@@ -70,7 +81,7 @@ export default function HistorialSection() {
     return () => {
       cancelado = true
     }
-  }, [filtros, pagina, recarga])
+  }, [filtros, orden, pagina, recarga])
 
   // Math.ceil redondea hacia arriba: 17 registros de a 15 son 2 páginas.
   // Math.max asegura que siempre haya al menos 1 página, aunque no haya registros.
@@ -79,6 +90,22 @@ export default function HistorialSection() {
   // Una búsqueda nueva siempre parte en la página 1 y sin fila seleccionada
   function buscar(nuevosFiltros) {
     setFiltros(nuevosFiltros)
+    setPagina(1)
+    setSeleccionadoId(null)
+  }
+
+  // Click en el encabezado de una columna. Cada click avanza un paso en este ciclo:
+  // de menor a mayor (▲) -> de mayor a menor (▼) -> orden de registro (sin flecha) -> otra vez ▲.
+  // Si se hace click en OTRA columna, se empieza por ▲ en esa columna.
+  // Se vuelve a la página 1 porque con otro orden la página 3 tendría otros registros.
+  function ordenarPor(columna) {
+    if (orden.columna !== columna) {
+      setOrden({ columna, direccion: 'asc' })
+    } else if (orden.direccion === 'asc') {
+      setOrden({ columna, direccion: 'desc' })
+    } else {
+      setOrden({ columna: null, direccion: 'asc' })
+    }
     setPagina(1)
     setSeleccionadoId(null)
   }
@@ -151,7 +178,8 @@ export default function HistorialSection() {
     setMensaje(null)
     setExportando(true)
     try {
-      await descargarHistorialPdf(filtros)
+      // el PDF sale en el mismo orden que se ve en la tabla
+      await descargarHistorialPdf({ ...filtros, ...parametrosDeOrden(orden) })
     } catch (error) {
       setMensaje({ tipo: 'error', texto: `No se pudo exportar: ${error.message}` })
     } finally {
@@ -293,6 +321,8 @@ export default function HistorialSection() {
             seleccionadoId={seleccionadoId}
             onSeleccionar={setSeleccionadoId}
             onCambiarPagina={cambiarPagina}
+            orden={orden}
+            onOrdenar={ordenarPor}
           />
         )}
       </div>
