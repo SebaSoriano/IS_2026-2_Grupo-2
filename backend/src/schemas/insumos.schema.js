@@ -18,7 +18,7 @@ function isValidDateOnly(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-const fechaVencimiento = z.string()
+export const fechaVencimiento = z.string()
   .refine(isValidDateOnly, 'Debe ser una fecha válida')
   .pipe(z.string().refine(
     (value) => value >= getTodayDateString(),

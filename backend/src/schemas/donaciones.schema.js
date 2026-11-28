@@ -5,6 +5,7 @@ export const TIPOS_DONACION = ['monetaria', 'insumos'];
 export const METODOS_PAGO = ['efectivo', 'transferencia'];
 export const ESTADOS_DONACION = ['pendiente', 'agendada', 'confirmada', 'rechazada'];
 export const ORIGENES_DONACION = ['presencial', 'web'];
+import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
 
 export const rut = z.string().trim().regex(/^\d{7,8}-[\dkK]$/, 'Debe ser un RUT con formato 12345678-9');
 
@@ -44,7 +45,8 @@ const insumoDonado = z.object({
   tipo_insumo: tipoInsumo,
   cantidad: z.number().int('Debe ser entero').min(1, 'Mínimo 1').max(99, 'Máximo 99'),
   descripcion: z.string().trim().max(255).optional(),
-  fecha_vencimiento: z.coerce.date().optional(),
+  // misma regla que el inventario: formato AAAA-MM-DD y no puede ser anterior a hoy
+  fecha_vencimiento: fechaVencimiento.optional(),
 }).strict();
 
 const listaInsumos = z.array(insumoDonado).min(1, 'Indica al menos un insumo').max(30).optional();

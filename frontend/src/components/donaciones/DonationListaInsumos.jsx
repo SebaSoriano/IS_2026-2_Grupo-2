@@ -1,5 +1,6 @@
 import { Campo } from './DonationFormPartes.jsx'
 import './DonationForm.css'
+import { hoyIso } from '../../utils/fechas.js'
 
 const TIPOS_INSUMO = [
   'Alimentación',
@@ -52,10 +53,11 @@ export default function DonationListaInsumos({ lista }) {
               onChange={(event) => cambiar(indice, 'descripcion', event.target.value)}
             />
           </Campo>
-
+          
           <Campo etiqueta="Vencimiento (opcional)">
             <input
               type="date"
+              min={hoyIso()}
               value={fila.fecha_vencimiento}
               onChange={(event) => cambiar(indice, 'fecha_vencimiento', event.target.value)}
             />
