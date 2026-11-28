@@ -40,25 +40,25 @@ model Agendamiento {
 
 // Relacion 1:N, un usuario puede registrar muchos insumos, pero un insumo solo puede ser registrado por un usuario
 model Insumo {
-  id                Int                 @id @default(autoincrement())
-  tipo_insumo       String              @db.VarChar(100)
-  marca             String?             @db.VarChar(100)
+  id                Int                     @id @default(autoincrement())
+  tipo_insumo       String                  @db.VarChar(100)
+  marca             String?                 @db.VarChar(100)
   fecha_ingreso     DateTime
   fecha_vencimiento DateTime?
-  descripcion       String?             @db.VarChar(255)
+  descripcion       String?                 @db.VarChar(255)
   cantidad          Int
-  unidad_medida     String              @default("unidad") @db.VarChar(10)
+  unidad_medida     String                  @default("unidad") @db.VarChar(10)
   // contable: el procedimiento descuenta la cantidad que usó (gasas, jeringas)
   // estado: no se mide cuánto se usa, solo el estado del envase (frascos, bidones)
-  tipo_control      TipoControl         @default(contable)
+  tipo_control      TipoControl             @default(contable)
   // solo para los de tipo "estado" (en los contables queda null):
   // cerrado -> abierto (primer uso en un procedimiento) -> se termina (botón "Se terminó")
   estado_envase     EstadoEnvase?
   fecha_apertura    DateTime? //cuándo se abrió el envase que está en uso
   rut_usuario       String
-  usuario           Usuario             @relation(fields: [rut_usuario], references: [rut_usuario])
+  usuario           Usuario                 @relation(fields: [rut_usuario], references: [rut_usuario])
   id_donacion       Int?
-  donacion          donaciones?         @relation(fields: [id_donacion], references: [id_donacion])
+  donacion          donaciones?             @relation(fields: [id_donacion], references: [id_donacion])
   historial         historial_insumo[] //registros médicos en los que se usó este insumo
   consumos_diarios  consumo_diario_insumo[]
   movimientos       movimiento_insumo[] //salidas y devoluciones de este insumo
@@ -144,10 +144,13 @@ model procedimiento {
 
 // Relacion N:N entre historial_medico e Insumo
 model historial_insumo {
-  id_historial Int
-  id_insumo    Int
-  // cuanto se uso; queda en null si el insumo es de tipo "estado" (solo se registra que se uso)
-  cantidad     Int?
+  id_historial     Int
+  id_insumo        Int
+  // cuanto se uso; queda en null si el insumo es de tipo "estado"
+  cantidad         Int?
+  // solo para los insumos de tipo "estado": true si el envase se terminó con este uso
+  // (botón "Se terminó" del formulario del registro médico)
+  envase_terminado Boolean @default(false)
 
   historial historial_medico @relation(fields: [id_historial], references: [id_historial], onDelete: Cascade)
   insumo    Insumo           @relation(fields: [id_insumo], references: [id], onDelete: Restrict)
@@ -183,14 +186,14 @@ model movimiento_insumo {
   fecha         DateTime       @default(now())
   descripcion   String         @db.VarChar(255)
 
-  id_insumo    Int
-  insumo       Insumo            @relation(fields: [id_insumo], references: [id], onDelete: Cascade)
-  rut_usuario  String
-  usuario      Usuario           @relation(fields: [rut_usuario], references: [rut_usuario])
-  id_historial Int?
-  historial    historial_medico? @relation(fields: [id_historial], references: [id_historial], onDelete: SetNull)
+  id_insumo         Int
+  insumo            Insumo            @relation(fields: [id_insumo], references: [id], onDelete: Cascade)
+  rut_usuario       String
+  usuario           Usuario           @relation(fields: [rut_usuario], references: [rut_usuario])
+  id_historial      Int?
+  historial         historial_medico? @relation(fields: [id_historial], references: [id_historial], onDelete: SetNull)
   id_consumo_diario Int?
-  consumo_diario    consumo_diario? @relation(fields: [id_consumo_diario], references: [id_consumo_diario], onDelete: SetNull)
+  consumo_diario    consumo_diario?   @relation(fields: [id_consumo_diario], references: [id_consumo_diario], onDelete: SetNull)
 }
 
 model animales {
@@ -274,19 +277,19 @@ model donaciones {
 }
 
 model adoptante {
-  id_adoptante            Int                    @id @default(autoincrement())
+  id_adoptante             Int                    @id @default(autoincrement())
   // opcional en la base de datos porque los adoptantes antiguos no lo tenían; la API lo exige
-  nombre_adoptante        String?                @db.VarChar(100)
-  direccion               String
-  telefono                String
-  correo                  String
-  fecha_nacimiento        DateTime
-  observaciones_adoptante String?
-  tipo_vivienda           TipoVivienda
+  nombre_adoptante         String?                @db.VarChar(100)
+  direccion                String
+  telefono                 String
+  correo                   String
+  fecha_nacimiento         DateTime
+  observaciones_adoptante  String?
+  tipo_vivienda            TipoVivienda
   // nombre del PDF guardado en backend/uploads/certificados (solo los que postulan desde la página pública)
-  certificado_antecedentes String?               @db.VarChar(255)
-  adopciones              adopciones[]
-  solicitudes             solicitudes_adopcion[]
+  certificado_antecedentes String?                @db.VarChar(255)
+  adopciones               adopciones[]
+  solicitudes              solicitudes_adopcion[]
 }
 
 // Solicitud de adopción: une a un adoptante con el animal que le interesa
