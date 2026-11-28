@@ -3,14 +3,15 @@ import { cantidadConUnidad, nombreInsumo } from '../../utils/insumos.js'
 // formatearFecha muestra las fechas en formato chileno DD-MM-AAAA (ver utils/fechas.js)
 
 // Texto de la columna Insumos: cada insumo usado con su cantidad, separados por coma.
-// Los de tipo "estado" no tienen cantidad, así que dicen solo "(usado)".
+// Los de tipo "estado" no tienen cantidad, así que dicen "usado" o, si con este registro
+// se terminó el envase, "se terminó el envase"
 // Por ejemplo: "Gasas estériles (2 unidades), Suero fisiológico (usado)"
 function textoInsumos(insumos) {
   if (!insumos || insumos.length === 0) return 'Sin insumos'
   return insumos
     .map((insumo) =>
       insumo.cantidad == null
-        ? `${nombreInsumo(insumo)} (usado)`
+        ? `${nombreInsumo(insumo)} (${insumo.envase_terminado ? 'se terminó el envase' : 'usado'})`
         : `${nombreInsumo(insumo)} (${cantidadConUnidad(insumo.cantidad, insumo.unidad_medida)})`,
     )
     .join(', ')
