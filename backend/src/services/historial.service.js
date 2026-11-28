@@ -75,6 +75,25 @@ const construirFiltros = (filtros) => {
   return where;
 };
 
+// Orden normal de la tabla, el "orden de registro": lo más reciente primero
+// y, si dos registros tienen la misma fecha, primero el último que se ingresó.
+const ORDEN_DE_REGISTRO = [{ fecha_tratamiento: 'desc' }, { id_historial: 'desc' }];
+
+// Traduce la columna elegida con las flechas de la tabla (filtros.orden) a un orderBy de Prisma.
+// - animal: se ordena por el nombre del animal
+// - insumos: se ordena por CUÁNTOS insumos usó (_count), tal que "Sin insumos" queda en un extremo
+const construirOrden = ({ orden, direccion }) => {
+  const columnas = {
+    animal: { animal: { nombre_animal: direccion } },
+    tratamiento: { tratamiento: direccion },
+    fecha: { fecha_tratamiento: direccion },
+    veterinario: { veterinario: direccion },
+    insumos: { insumos: { _count: direccion } },
+  };
+  if (!orden) return ORDEN_DE_REGISTRO;
+  return [columnas[orden], ...ORDEN_DE_REGISTRO];
+};
+
 // listado de registros médicos, del más reciente al más antiguo
 // además de los registros devuelve el total, para que el frontend sepa cuántas páginas hay.
 export const getHistoriales = async (filtros) => {
@@ -86,8 +105,8 @@ export const getHistoriales = async (filtros) => {
     prisma.historial_medico.count({ where }),
     prisma.historial_medico.findMany({
       where,
-      // Si dos registros tienen la misma fecha, se muestra primero el último que se ingresó
-      orderBy: [{ fecha_tratamiento: 'desc' }, { id_historial: 'desc' }],
+      // el orden de la columna elegida con las flechas, o el orden de registro si no se eligió ninguna
+      orderBy: construirOrden(filtros),
       skip: (pagina - 1) * limite, // registros que se saltan (los de las páginas anteriores)
       take: limite,                // registros que se devuelven
       include: incluirEnRegistro,
@@ -104,13 +123,14 @@ export const MAXIMO_REGISTROS_PDF = 1000;
 
 // Registros para exportar a PDF: los mismos filtros y el mismo orden que la tabla,
 // pero sin páginas (todos los que coinciden, hasta MAXIMO_REGISTROS_PDF).
+// Si se eligió un orden con las flechas, el PDF sale en ese mismo orden.
 export const getHistorialesParaPdf = async (filtros) => {
   const where = construirFiltros(filtros);
   const [total, registros] = await Promise.all([
     prisma.historial_medico.count({ where }),
     prisma.historial_medico.findMany({
       where,
-      orderBy: [{ fecha_tratamiento: 'desc' }, { id_historial: 'desc' }],
+      orderBy: construirOrden(filtros),
       take: MAXIMO_REGISTROS_PDF,
       include: { animal: animalResumen },
     }),
