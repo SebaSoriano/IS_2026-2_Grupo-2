@@ -18,10 +18,13 @@ function detalleInsumo({ cantidad, insumo }) {
   return `${nombreInsumo(insumo)} — ${cantidadConUnidad(cantidad, insumo.unidad_medida)}`
 }
 
+const REGISTROS_POR_PAGINA = 15
+
 export default function InventoryConsumosDiarios() {
   const [consumos, setConsumos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [error, setError] = useState('')
+  const [pagina, setPagina] = useState(1)
 
   useEffect(() => {
     let vigente = true
@@ -52,8 +55,14 @@ export default function InventoryConsumosDiarios() {
     )
   }
 
+  const totalPaginas = Math.max(1, Math.ceil(consumos.length / REGISTROS_POR_PAGINA))
+  const paginaSegura = Math.min(pagina, totalPaginas)
+  const inicio = (paginaSegura - 1) * REGISTROS_POR_PAGINA
+  const consumosPagina = consumos.slice(inicio, inicio + REGISTROS_POR_PAGINA)
+
   return (
-    <div className="inventory-table-scroll">
+    <div className="inventory-consumos">
+      <div className="inventory-table-scroll">
       <table className="inventory-table">
         <caption>Consumos diarios (últimos {consumos.length}, máximo 100)</caption>
         <thead>
@@ -71,7 +80,7 @@ export default function InventoryConsumosDiarios() {
               </td>
             </tr>
           ) : (
-            consumos.map((consumo) => (
+            consumosPagina.map((consumo) => (
               <tr key={consumo.id_consumo_diario}>
                 <td>{fechaYHora(consumo.fecha)}</td>
                 <td>
@@ -87,6 +96,26 @@ export default function InventoryConsumosDiarios() {
           )}
         </tbody>
       </table>
+      </div>
+      {totalPaginas > 1 && (
+        <nav className="inventory-paginacion" aria-label="Páginas de consumos diarios">
+          <button
+            type="button"
+            onClick={() => setPagina(paginaSegura - 1)}
+            disabled={paginaSegura === 1}
+          >
+            Anterior
+          </button>
+          <span>Página {paginaSegura} de {totalPaginas}</span>
+          <button
+            type="button"
+            onClick={() => setPagina(paginaSegura + 1)}
+            disabled={paginaSegura === totalPaginas}
+          >
+            Siguiente
+          </button>
+        </nav>
+      )}
     </div>
   )
 }

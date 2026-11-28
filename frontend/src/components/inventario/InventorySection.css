@@ -161,6 +161,32 @@
   outline-offset: 2px;
 }
 
+.inventory-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+  color: #315052;
+}
+
+.inventory-paginacion button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 5px;
+  color: #315052;
+  background: #c3eeee;
+  font: inherit;
+  cursor: pointer;
+}
+
+.inventory-paginacion button:disabled {
+  color: #788b8b;
+  background: #e1e8e8;
+  cursor: not-allowed;
+}
+
 /* columna Envase: estado del envase y botón "Se terminó", uno debajo del otro */
 .inventory-envase {
   display: grid;
