@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { actualizarInsumo, crearInsumo } from '../../services/api.js'
+import { actualizarInsumo, crearInsumo, crearMarca } from '../../services/api.js'
+import Autocompletar from '../Autocompletar.jsx'
+import { useMarcas } from './useMarcas.js'
 import './InventoryForm.css'
 
 const TIPOS_INSUMO = [
@@ -18,6 +20,9 @@ const ESTADOS_INSUMO = [
   'Usado',
   'Vencido',
 ]
+
+const normalizarNombre = (texto) =>
+  texto.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const EMPTY_FORM = {
   tipo_insumo: '',
@@ -76,7 +81,27 @@ export default function InventoryForm({
   const [formErrors, setFormErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const {
+    marcas,
+    estado: estadoMarcas,
+    error: errorMarcas,
+    recargar: recargarMarcas,
+  } = useMarcas()
+  const [agregandoMarca, setAgregandoMarca] = useState(false)
   const dialogRef = useRef(null)
+  const opcionesMarcas = marcas.map((marca) => ({
+    valor: marca.id_marca,
+    texto: marca.nombre,
+  }))
+  const textoMarca = normalizarNombre(form.marca)
+  const haySugerencias =
+    textoMarca !== '' &&
+    marcas.some((marca) => normalizarNombre(marca.nombre).includes(textoMarca))
+  const puedeAgregarMarca =
+    form.marca.trim() !== '' &&
+    estadoMarcas === 'listo' &&
+    !haySugerencias &&
+    !agregandoMarca
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -105,6 +130,24 @@ export default function InventoryForm({
       [name]: '',
       ...(name === 'tipo_insumo' ? { unidad_medida: '' } : {}),
     }))
+  }
+
+  const agregarMarca = async () => {
+    const nombre = form.marca.trim()
+    const confirmado = window.confirm(`Se agregará la marca: ${nombre}`)
+    if (!confirmado) return
+
+    setFormError('')
+    setAgregandoMarca(true)
+    try {
+      const creada = await crearMarca(nombre)
+      await recargarMarcas()
+      setForm((currentForm) => ({ ...currentForm, marca: creada.nombre }))
+    } catch (error) {
+      setFormError(error.details ? error.message : 'No se pudo conectar con el servidor')
+    } finally {
+      setAgregandoMarca(false)
+    }
   }
 
   const closeForm = () => {
@@ -269,13 +312,35 @@ export default function InventoryForm({
 
         <label className="inventory-form-field">
           Marca (opcional)
-          <input
+          <Autocompletar
             name="marca"
-            value={form.marca}
-            onChange={updateFormField}
+            opciones={opcionesMarcas}
+            texto={form.marca}
+            onCambiarTexto={(texto) => setForm((currentForm) => ({ ...currentForm, marca: texto }))}
+            onElegir={(opcion) => setForm((currentForm) => ({ ...currentForm, marca: opcion.texto }))}
+            placeholder="Escribe o busca una marca"
             maxLength={100}
-            aria-invalid={Boolean(formErrors.marca)}
+            extra={
+              <button
+                className="inventory-form-add-brand"
+                type="button"
+                onClick={agregarMarca}
+                disabled={!puedeAgregarMarca}
+                title={
+                  haySugerencias
+                    ? 'Elige una marca de las sugerencias'
+                    : 'Escribe una marca nueva para agregarla a la lista'
+                }
+              >
+                {agregandoMarca ? 'Agregando...' : 'Agregar marca'}
+              </button>
+            }
           />
+          {estadoMarcas === 'error' && (
+            <span className="inventory-form-error">
+              No se pudieron cargar las marcas: {errorMarcas}
+            </span>
+          )}
           {formErrors.marca && (
             <span className="inventory-form-error">{formErrors.marca}</span>
           )}

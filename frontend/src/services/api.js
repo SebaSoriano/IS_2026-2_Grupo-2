@@ -593,6 +593,21 @@ export function eliminarProcedimiento(id) {
   return sendJson('DELETE', `/procedimientos/${id}`)
 }
 
+// ---------- Marcas del inventario ----------
+export async function getMarcas() {
+  const marcas = await getJson('/marcas')
+
+  if (!Array.isArray(marcas)) {
+    throw new Error('La respuesta de la API de marcas no es válida.')
+  }
+
+  return marcas
+}
+
+export function crearMarca(nombre) {
+  return postJson('/marcas', { nombre })
+}
+
 // Resumen de salud de un animal para el "Ver detalles" de la página pública
 export async function getSaludAnimalPublico(id) {
   const response = await fetch(`${API_BASE_URL}/animalesPublicos/animales/${id}/salud`, {

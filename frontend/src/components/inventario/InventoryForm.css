@@ -68,6 +68,31 @@
   font-weight: 400;
 }
 
+.inventory-form-add-brand {
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  color: #315052;
+  background: #c3eeee;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inventory-form-add-brand:hover:not(:disabled),
+.inventory-form-add-brand:focus-visible {
+  color: #064c3e;
+  background: #19efa0;
+}
+
+.inventory-form-add-brand:disabled {
+  color: #788b8b;
+  background: #e1e8e8;
+  cursor: not-allowed;
+}
+
 .inventory-form-error {
   margin: 0;
   color: #a32121;
