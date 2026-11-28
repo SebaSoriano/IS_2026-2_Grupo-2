@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { tipoInsumo } from './insumos.schema.js';
 
 export const TIPOS_DONACION = ['monetaria', 'insumos'];
 export const METODOS_PAGO = ['efectivo', 'transferencia'];
