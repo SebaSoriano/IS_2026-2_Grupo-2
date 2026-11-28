@@ -45,10 +45,11 @@ function formularioDesdeRegistro(registro) {
     veterinario: registro.veterinario,
     observaciones: registro.observaciones ?? '',
     // los insumos que el registro ya tenía, con la cantidad como texto (como en los inputs).
-    // Los de tipo "estado" no tienen cantidad: se dejan en null (String(null) daría el texto "null")
+    // Los de tipo "estado" no tienen cantidad: se dejan en null
     insumos: registro.insumos.map((insumo) => ({
       id_insumo: insumo.id_insumo,
       cantidad: insumo.cantidad == null ? null : String(insumo.cantidad),
+      envase_terminado: insumo.envase_terminado,
     })),
   }
 }
@@ -177,10 +178,12 @@ export default function HistorialForm({ registro, onClose, onSaved }) {
       fecha_tratamiento: formulario.fecha_tratamiento,
       veterinario: formulario.veterinario,
       observaciones: formulario.observaciones.trim() || null,
-      // los insumos de estado van con cantidad null (Number(null) daría 0, que el backend rechaza)
+      // los insumos de estado van con cantidad null (Number(null) daría 0, que el backend rechaza).
+      // Boolean(...) asegura true o false: los contables no tienen envase_terminado (undefined → false)
       insumos: formulario.insumos.map((insumo) => ({
         id_insumo: insumo.id_insumo,
         cantidad: insumo.cantidad == null ? null : Number(insumo.cantidad),
+        envase_terminado: Boolean(insumo.envase_terminado),
       })),
     }
 
@@ -352,7 +355,7 @@ export default function HistorialForm({ registro, onClose, onSaved }) {
           {esEdicion && (
             <p className="historial-insumos__ayuda">
               Al guardar, el inventario se ajusta: si usas más se descuenta la diferencia y si usas menos
-              o quitas un insumo, se devuelve.
+              o quitas un insumo, se devuelve. Si apagas "Se terminó", el envase vuelve al inventario.
             </p>
           )}
           {errores.insumos && <span className="animal-form__error">{errores.insumos}</span>}
