@@ -89,9 +89,10 @@ export default function HistorialInsumos({
   function agregar() {
     if (!insumoNuevo) return
     // un insumo de estado se agrega sin cantidad (null): el backend solo registra que se usó
-    // y, si el envase estaba cerrado, lo marca como abierto
+    // y, si el envase estaba cerrado, lo marca como abierto.
+    // envase_terminado empieza en false: se cambia con el botón "Se terminó" de su fila
     if (esDeEstado(insumoNuevo)) {
-      onChange([...elegidos, { id_insumo: insumoNuevo.id, cantidad: null }])
+      onChange([...elegidos, { id_insumo: insumoNuevo.id, cantidad: null, envase_terminado: false }])
       setIdNuevo('')
       return
     }
@@ -110,6 +111,15 @@ export default function HistorialInsumos({
   function cambiarCantidad(id_insumo, cantidad) {
     onChange(
       elegidos.map((elegido) => (elegido.id_insumo === id_insumo ? { ...elegido, cantidad } : elegido)),
+    )
+  }
+
+  // Botón "Se terminó" de un insumo de estado: cada click lo marca o lo desmarca.
+  function cambiarTerminado(id_insumo) {
+    onChange(
+      elegidos.map((elegido) =>
+        elegido.id_insumo === id_insumo ? { ...elegido, envase_terminado: !elegido.envase_terminado } : elegido,
+      ),
     )
   }
 
@@ -184,11 +194,26 @@ export default function HistorialInsumos({
                   <small>{insumo.tipo_insumo}</small>
                 </span>
                 {esDeEstado(insumo) ? (
-                  // de estado: en vez de cantidad se muestra el estado del envase.
-                  // span con dos columnas (ver HistorialInsumos.css) ocupa el lugar del input y del "de N"
-                  <span className="historial-insumos__estado">
-                    Se registra el uso ({textoEstadoEnvase(insumo).toLowerCase()})
-                  </span>
+                  // de estado: en vez de cantidad se muestra el estado del envase y el botón "Se terminó".
+                  // El div ocupa dos columnas (ver HistorialInsumos.css), el lugar del input y del "de N"
+                  <div className="historial-insumos__estado">
+                    <span>
+                      {elegido.envase_terminado
+                        ? 'Se descuenta 1 envase al guardar'
+                        : `Se registra el uso (${textoEstadoEnvase(insumo).toLowerCase()})`}
+                    </span>
+                    {/* aria-pressed le dice al lector de pantalla que es un botón que se queda
+                        apretado (encendido o apagado), como un interruptor */}
+                    <button
+                      className="historial-insumos__terminar"
+                      type="button"
+                      aria-pressed={elegido.envase_terminado}
+                      onClick={() => cambiarTerminado(elegido.id_insumo)}
+                      title="Márcalo si el envase se acabó con este uso"
+                    >
+                      {elegido.envase_terminado ? '✓ Se terminó' : 'Se terminó'}
+                    </button>
+                  </div>
                 ) : (
                   <>
                     {/* min, max y required hacen que el navegador no deje guardar
