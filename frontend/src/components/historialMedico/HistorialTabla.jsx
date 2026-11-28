@@ -29,10 +29,39 @@ export default function HistorialTabla({
   onCambiarPagina,
 }) {
   return (
-    <>
-      <div className="historial-tabla-scroll">
-        <table className="historial-tabla">
-          <caption>Últimos registros médicos ({total} en total)</caption>
+    // el encabezado, con el título a la izquierda y la paginación a la derecha
+    <div className="historial-tabla-bloque">
+      <div className="historial-tabla-bloque__encabezado">
+        <h3 className="historial-tabla-bloque__titulo" id="historial-tabla-titulo">
+          Últimos registros médicos ({total} en total)
+        </h3>
+
+        {/* La paginación solo aparece si hay más de una página */}
+        {totalPaginas > 1 && (
+          <nav className="historial-paginacion" aria-label="Páginas del historial">
+            <button
+              type="button"
+              onClick={() => onCambiarPagina(pagina - 1)}
+              disabled={pagina === 1}
+            >
+              Anterior
+            </button>
+            <span>
+              Página {pagina} de {totalPaginas}
+            </span>
+            <button
+              type="button"
+              onClick={() => onCambiarPagina(pagina + 1)}
+              disabled={pagina === totalPaginas}
+            >
+              Siguiente
+            </button>
+          </nav>
+        )}
+      </div>
+
+      <div className="historial-tabla-bloque__scroll">
+        <table className="historial-tabla" aria-labelledby="historial-tabla-titulo">
           <thead>
             <tr>
               <th scope="col">Seleccionar</th>
@@ -80,29 +109,6 @@ export default function HistorialTabla({
           </tbody>
         </table>
       </div>
-
-      {/* La paginación solo aparece si hay más de una página */}
-      {totalPaginas > 1 && (
-        <nav className="historial-paginacion" aria-label="Páginas del historial">
-          <button
-            type="button"
-            onClick={() => onCambiarPagina(pagina - 1)}
-            disabled={pagina === 1}
-          >
-            Anterior
-          </button>
-          <span>
-            Página {pagina} de {totalPaginas}
-          </span>
-          <button
-            type="button"
-            onClick={() => onCambiarPagina(pagina + 1)}
-            disabled={pagina === totalPaginas}
-          >
-            Siguiente
-          </button>
-        </nav>
-      )}
-    </>
+    </div>
   )
 }
