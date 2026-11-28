@@ -8,10 +8,12 @@ const animalResumen = { select: { id_animal: true, nombre_animal: true, especie_
 
 // insumos usados en cada registro: la cantidad se lee de la tabla intermedia historial_insumo
 // y el tipo, la descripción, la unidad de medida y el tipo de control se leen del insumo relacionado (tabla Insumo).
+// envase_terminado dice si con este registro se terminó el envase (solo insumos de tipo "estado").
 const insumosUsados = {
   select: {
     id_insumo: true,
     cantidad: true,
+    envase_terminado: true,
     insumo: { select: { tipo_insumo: true, descripcion: true, unidad_medida: true, tipo_control: true } },
   },
   orderBy: { id_insumo: 'asc' },
@@ -21,14 +23,15 @@ const insumosUsados = {
 const incluirEnRegistro = { animal: animalResumen, insumos: insumosUsados };
 
 // Prisma entrega cada insumo anidado: { id_insumo, cantidad, insumo: { tipo_insumo, descripcion, ... } }.
-// Esta función lo "aplana" a { id_insumo, cantidad, tipo_insumo, descripcion, unidad_medida, tipo_control },
+// Esta función lo "aplana" a { id_insumo, cantidad, envase_terminado, tipo_insumo, descripcion, unidad_medida, tipo_control },
 // que es más fácil de mostrar en el frontend. Si el registro es null (no existe), devuelve null.
 const formatearRegistro = (registro) =>
   registro && {
     ...registro,
-    insumos: registro.insumos.map(({ id_insumo, cantidad, insumo }) => ({
+    insumos: registro.insumos.map(({ id_insumo, cantidad, envase_terminado, insumo }) => ({
       id_insumo,
       cantidad,
+      envase_terminado,
       ...insumo,
     })),
   };
@@ -175,14 +178,18 @@ const prepararInsumos = async (tx, insumos) => {
   const filas = await tx.insumo.findMany({ where: { id: { in: insumos.map((uso) => uso.id_insumo) } } });
   const insumoPorId = new Map(filas.map((insumo) => [insumo.id, insumo]));
 
-  const usados = insumos.map(({ id_insumo, cantidad }) => {
+  const usados = insumos.map(({ id_insumo, cantidad, envase_terminado = false }) => {
     const insumo = insumoPorId.get(id_insumo);
     if (!insumo) throw new HttpError(400, `El insumo con id ${id_insumo} no existe en el inventario`);
-    if (insumo.tipo_control === 'estado') return { id_insumo, cantidad: null };
+    if (insumo.tipo_control === 'estado') return { id_insumo, cantidad: null, envase_terminado };
+    // un insumo contable (gasas, jeringas) no tiene envase que se termine: su stock ya baja con la cantidad
+    if (envase_terminado) {
+      throw new HttpError(400, `"${insumo.descripcion ?? insumo.tipo_insumo}" se controla por cantidad: no tiene envase que marcar como terminado`);
+    }
     if (cantidad == null) {
       throw new HttpError(400, `Indica cuánto se usó de "${insumo.descripcion ?? insumo.tipo_insumo}"`);
     }
-    return { id_insumo, cantidad };
+    return { id_insumo, cantidad, envase_terminado: false };
   });
 
   return { usados, insumoPorId };
@@ -208,6 +215,66 @@ const abrirEnvases = async (tx, anteriores, nuevos, insumoPorId) => {
       });
     }
   }
+};
+
+// Botón "Se terminó" del formulario del registro médico. Hace lo mismo que el botón de Inventario
+// (terminarEnvase en insumo.service.js), pero en el momento en que se usa el insumo, sin esperar
+// a que el encargado del inventario lo marque a mano
+const actualizarEnvasesTerminados = async (tx, anteriores, nuevos) => {
+  // los id de los insumos cuyo envase estaba (o está) marcado como terminado en este registro
+  const terminadosAntes = new Set(anteriores.filter((uso) => uso.envase_terminado).map((uso) => uso.id_insumo));
+  const terminadosAhora = new Set(nuevos.filter((uso) => uso.envase_terminado).map((uso) => uso.id_insumo));
+
+  const movimientos = [];
+  const insumosConStockBajo = [];
+
+  for (const id_insumo of terminadosAhora) {
+    if (terminadosAntes.has(id_insumo)) continue; // ya se había descontado en un guardado anterior
+
+    // se vuelve a leer el insumo porque abrirEnvases pudo haberlo cambiado de cerrado a abierto
+    const insumo = await tx.insumo.findUnique({ where: { id: id_insumo } });
+    const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+    // solo se puede terminar el envase que está en uso (abierto). Si está cerrado, quiere decir
+    // que el envase que usó este registro ya se marcó como terminado desde Inventario.
+    if (insumo.estado_envase !== 'abierto' || insumo.cantidad === 0) {
+      throw new HttpError(409, `El envase de "${nombre}" que usó este registro ya figura como terminado en el inventario`);
+    }
+
+    const quedan = insumo.cantidad - 1;
+    await tx.insumo.update({
+      where: { id: id_insumo },
+      data: {
+        cantidad: quedan,
+        // si quedan envases sin abrir, el siguiente está cerrado; si era el último, no queda nada
+        estado_envase: quedan > 0 ? 'cerrado' : 'terminado',
+        fecha_apertura: null,
+      },
+    });
+    movimientos.push({ id_insumo, tipo: 'salida', cantidad: 1, detalle: 'Envase terminado' });
+    if (!isLowStock(insumo.cantidad) && isLowStock(quedan)) {
+      insumosConStockBajo.push({ ...insumo, cantidad: quedan });
+    }
+  }
+
+  for (const id_insumo of terminadosAntes) {
+    if (terminadosAhora.has(id_insumo)) continue; // sigue marcado, no hay nada que devolver
+
+    const insumo = await tx.insumo.findUnique({ where: { id: id_insumo } });
+    // El envase que vuelve es el que se estaba usando, así que el insumo queda "abierto".
+    // La fecha de apertura original se borró al terminarlo; si no hay otro envase abierto
+    // (que tendría su propia fecha) se anota la fecha de hoy.
+    await tx.insumo.update({
+      where: { id: id_insumo },
+      data: {
+        cantidad: { increment: 1 },
+        estado_envase: 'abierto',
+        fecha_apertura: insumo.fecha_apertura ?? new Date(),
+      },
+    });
+    movimientos.push({ id_insumo, tipo: 'devolucion', cantidad: 1, detalle: 'Envase devuelto (no se había terminado)' });
+  }
+
+  return { movimientos, insumosConStockBajo };
 };
 
 // Ajusta el inventario según la diferencia entre los insumos que el registro tenía antes
@@ -247,17 +314,25 @@ const ajustarInventario = async (tx, anteriores, nuevos) => {
   return { movimientos, insumosConStockBajo };
 };
 
-// Anota en la tabla movimiento_insumo cada salida o devolución que hizo ajustarInventario.
+// Anota en la tabla movimiento_insumo cada salida o devolución que hicieron ajustarInventario
+// y actualizarEnvasesTerminados.
 // - descripcion: explica de dónde vino el movimiento, por ejemplo
 //   "Registro médico #52: Vacuna antirrábica (Toby)". Se guarda como texto (y no solo el id)
+// - detalle: los movimientos de envases traen además un texto que va al principio, por ejemplo
+//   "Envase terminado. Registro médico #52: ...". Va primero para que no se pierda si
+//   el tratamiento es largo y la descripción se corta en 255 caracteres. detalle no es una
+//   columna de la tabla, por eso se separa del resto del movimiento antes de guardarlo.
 const registrarMovimientos = (tx, movimientos, { registro, rut_usuario, accion }) =>
   tx.movimiento_insumo.createMany({
-    data: movimientos.map((movimiento) => ({
-      ...movimiento,
-      rut_usuario,
-      id_historial: registro.id_historial,
-      descripcion: `${accion} #${registro.id_historial}: ${registro.tratamiento} (${registro.animal.nombre_animal})`.slice(0, 255),
-    })),
+    data: movimientos.map(({ detalle, ...movimiento }) => {
+      const origen = `${accion} #${registro.id_historial}: ${registro.tratamiento} (${registro.animal.nombre_animal})`;
+      return {
+        ...movimiento,
+        rut_usuario,
+        id_historial: registro.id_historial,
+        descripcion: (detalle ? `${detalle}. ${origen}` : origen).slice(0, 255),
+      };
+    }),
   });
 
 // Manda el correo de stock bajo, igual que lo hace insumo.controller.js al editar un insumo.
@@ -272,7 +347,7 @@ const avisarStockBajo = async (insumos) => {
 };
 
 // crea un registro médico, descuenta del inventario los insumos que se usaron
-// y anota una salida en movimiento_insumo por cada insumo.
+// (y los envases que se marcaron con "Se terminó") y anota una salida en movimiento_insumo por cada uno.
 export const createHistorial = async ({ insumos, ...datos }, rut_usuario) => {
   await verificarAnimal(datos.id_animal);
 
@@ -285,6 +360,8 @@ export const createHistorial = async ({ insumos, ...datos }, rut_usuario) => {
     // y todos los envases que se usan se abren
     const { movimientos, insumosConStockBajo } = await ajustarInventario(tx, [], usados);
     await abrirEnvases(tx, [], usados, insumoPorId);
+    // va después de abrirEnvases: un envase cerrado primero se abre con este uso y recién ahí se termina
+    const envases = await actualizarEnvasesTerminados(tx, [], usados);
 
     // create anidado: junto con el registro se crean sus filas en historial_insumo.
     // No hace falta indicar id_historial, porque Prisma lo completa con el id del registro nuevo.
@@ -294,9 +371,9 @@ export const createHistorial = async ({ insumos, ...datos }, rut_usuario) => {
     });
 
     // la salida se anota después de crear el registro, porque necesita su id
-    await registrarMovimientos(tx, movimientos, { registro, rut_usuario, accion: 'Registro médico' });
+    await registrarMovimientos(tx, [...movimientos, ...envases.movimientos], { registro, rut_usuario, accion: 'Registro médico' });
 
-    return { registro, insumosConStockBajo };
+    return { registro, insumosConStockBajo: [...insumosConStockBajo, ...envases.insumosConStockBajo] };
   });
 
   await avisarStockBajo(insumosConStockBajo);
@@ -317,6 +394,9 @@ export const updateHistorial = async (id, { insumos, ...datos }, rut_usuario) =>
       const anteriores = await tx.historial_insumo.findMany({ where: { id_historial: id } });
       ({ movimientos, insumosConStockBajo } = await ajustarInventario(tx, anteriores, usados));
       await abrirEnvases(tx, anteriores, usados, insumoPorId);
+      const envases = await actualizarEnvasesTerminados(tx, anteriores, usados);
+      movimientos = [...movimientos, ...envases.movimientos];
+      insumosConStockBajo = [...insumosConStockBajo, ...envases.insumosConStockBajo];
       // deleteMany: {} borra todas las filas de historial_insumo de ESTE registro,
       // y create vuelve a crear las de la lista nueva. Es más simple que revisar
       // una por una cuál se agregó, cuál cambió y cuál se quitó.
@@ -341,6 +421,7 @@ export const updateHistorial = async (id, { insumos, ...datos }, rut_usuario) =>
 };
 
 // elimina un registro médico y devuelve al inventario todo lo que había usado,
+// incluidos los envases que se habían marcado como terminados con este registro.
 export const deleteHistorial = (id, rut_usuario) =>
   prisma.$transaction(async (tx) => {
     const registro = await tx.historial_medico.findUnique({
@@ -351,7 +432,8 @@ export const deleteHistorial = (id, rut_usuario) =>
 
     // "nuevos" es una lista vacía: el registro ya no usará nada, así que todo se devuelve
     const { movimientos } = await ajustarInventario(tx, registro.insumos, []);
-    await registrarMovimientos(tx, movimientos, { registro, rut_usuario, accion: 'Eliminación del registro médico' });
+    const envases = await actualizarEnvasesTerminados(tx, registro.insumos, []);
+    await registrarMovimientos(tx, [...movimientos, ...envases.movimientos], { registro, rut_usuario, accion: 'Eliminación del registro médico' });
 
     return tx.historial_medico.delete({ where: { id_historial: id } });
   });
