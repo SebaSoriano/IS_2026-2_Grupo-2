@@ -44,16 +44,18 @@ export const createHistorialSchema = historialSchema.extend({
   insumos: insumosUsadosSchema.default([]),
 });
 
-// PUT /api/historial/:id: todos los campos pasan a ser opcionales (partial).
-// Si viene "insumos", es la lista COMPLETA de insumos que debe quedar en el registro:
+// PUT /api/historial/:id: todos los campos pasan a ser opcionales
+// Si viene "insumos", es la lista COMPLETA de insumos que debe quedar en el registro
 // historial.service.js la compara con la lista anterior y ajusta el inventario por la diferencia.
-// Si no viene, los insumos del registro no se tocan. Por eso aquí no lleva .default([]):
-// un default haría que un PUT que solo corrige la fecha le borrara al registro sus insumos.
+// Si no viene, los insumos del registro no se tocan. Por eso aquí no lleva .default([])
 export const updateHistorialSchema = historialSchema
   .extend({ insumos: insumosUsadosSchema })
   .partial()
   .refine((datos) => Object.keys(datos).length > 0, 'Debe enviar al menos un campo para modificar');
 
+
+// Columnas por las que se puede ordenar la tabla del historial
+export const COLUMNAS_ORDENABLES = ['animal', 'tratamiento', 'fecha', 'veterinario', 'insumos'];
 
 // Valida un periodo (AAAA, AAAA-MM o AAAA-MM-DD) y que la fecha exista de verdad.
 const periodo = z.string()
@@ -68,6 +70,11 @@ export const filterHistorialSchema = z.object({
   insumo:      z.string().trim().max(255, 'Debe tener como máximo 255 caracteres').optional(),
   desde:       periodo.transform(inicioPeriodo).optional(),
   hasta:       periodo.transform(finPeriodo).optional(),
+  // orden: columna elegida con la flecha. Si no viene, la tabla queda en su orden normal
+  // (el de registro: lo más reciente primero). z.enum solo acepta los valores de la lista.
+  orden:       z.enum(COLUMNAS_ORDENABLES, 'Columna de orden no válida').optional(),
+  // direccion: asc = de menor a mayor (A-Z, fecha más antigua primero), desc = al revés
+  direccion:   z.enum(['asc', 'desc'], 'La dirección debe ser asc o desc').default('asc'),
   limite:      z.coerce.number().int('Debe ser un número entero').min(1).max(100).default(15),
   pagina:      z.coerce.number().int('Debe ser un número entero').min(1).default(1),
 })
