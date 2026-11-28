@@ -26,3 +26,17 @@ export const ESTADOS_SOLICITUD = {
   rechazada: 'Rechazada',
   adoptada: 'Adoptada',
 }
+
+// Textos para el enum EstadoPostulacion de schema.prisma
+export const ESTADOS_POSTULACION = {
+  pendiente: 'Pendiente',
+  entrevista_agendada: 'Entrevista agendada',
+  aceptada: 'Aceptada',
+  rechazada: 'Rechazada',
+}
+
+// Textos para el enum CargoPostulacion de schema.prisma
+export const CARGOS_POSTULACION = {
+  voluntario: 'Voluntario/a',
+  veterinario: 'Veterinario/a',
+}

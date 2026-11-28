@@ -6,4 +6,5 @@ export const sections = [
   { label: 'Inventario', id: 'inventario' },
   { label: 'Donaciones', id: 'donaciones' },
   { label: 'Voluntarios', id: 'voluntarios' },
+  { label: 'Postulaciones', id: 'postulaciones', soloAdmin: true }
 ]

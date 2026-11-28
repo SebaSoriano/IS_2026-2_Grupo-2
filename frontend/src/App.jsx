@@ -4,6 +4,7 @@ import PublicPage from './PublicPage.jsx';
 import Auth from './Auth.jsx';
 import RutaProtegida from './components/RutaProtegida.jsx';
 import AdoptionRequestPage from './components/adopciones/AdoptionRequestPage.jsx';
+import PostulacionPage from './components/postulaciones/PostulacionPage.jsx';
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname)
@@ -22,7 +23,7 @@ export default function App() {
   if (path === '/') return <PublicPage />
   if (path === '/login') return <Auth />
   if (path === '/adoptar') return <AdoptionRequestPage />
-  
+  if (path === '/postular') return <PostulacionPage />
   // la intranet solo se muestra si hay sesión; RutaProtegida le pasa el usuario
   return (
     <RutaProtegida>

@@ -368,7 +368,6 @@ model cuenta_transferencia {
   correo         String?    @db.VarChar(100)
   activa         Boolean    @default(true)
 
-  // voluntario que administra la cuenta y confirma las donaciones que llegan a ella
   rut_usuario String
   usuario     Usuario @relation(fields: [rut_usuario], references: [rut_usuario], onDelete: Restrict)
 
@@ -379,4 +378,35 @@ model Rol {
   id       Int       @id
   nombre   String    @unique @db.VarChar(50)
   usuarios Usuario[]
+}
+
+enum CargoPostulacion {
+  voluntario
+  veterinario
+}
+
+enum EstadoPostulacion {
+  pendiente
+  entrevista_agendada
+  aceptada
+  rechazada
+}
+
+model postulaciones {
+  id_postulacion    Int               @id @default(autoincrement())
+  fecha_postulacion DateTime          @default(now())
+  estado            EstadoPostulacion @default(pendiente)
+  cargo             CargoPostulacion
+
+  rut_postulante    String   @db.VarChar(12)
+  nombre_postulante String   @db.VarChar(100)
+  correo            String   @db.VarChar(100)
+  telefono          String   @db.VarChar(15)
+  fecha_nacimiento  DateTime
+
+  cv         String? @db.VarChar(255)
+  motivacion String? @db.VarChar(500)
+
+  fecha_entrevista DateTime?
+  fecha_resolucion DateTime?
 }

@@ -642,3 +642,40 @@ export async function getSaludAnimalPublico(id) {
 
   return salud
 }
+
+// ---------- Postulaciones (voluntarios y veterinarios) ----------
+
+// Pública: envía la postulación. formData lleva los datos y, si hay, el PDF en el campo "cv"
+export function enviarPostulacion(formData) {
+  return postFormData('/postulaciones', formData)
+}
+
+// Intranet (solo Admin): todas las postulaciones, de la más nueva a la más antigua
+export async function getPostulaciones() {
+  const postulaciones = await getJson('/postulaciones')
+
+  if (!Array.isArray(postulaciones)) {
+    throw new Error('La respuesta de la API de postulaciones no es válida.')
+  }
+
+  return postulaciones
+}
+
+// Intranet (solo Admin): dirección para abrir el CV en una pestaña nueva
+export function urlCv(idPostulacion) {
+  return `${API_BASE_URL}/postulaciones/${idPostulacion}/cv`
+}
+
+// fecha_entrevista: "2026-12-01T15:30". Responde la postulación + correo_enviado (true/false)
+export function agendarEntrevista(idPostulacion, fecha_entrevista) {
+  return sendJson('PATCH', `/postulaciones/${idPostulacion}/entrevista`, { fecha_entrevista })
+}
+
+// Acepta la postulación: el backend crea la cuenta de la intranet
+export function aceptarPostulacion(idPostulacion) {
+  return sendJson('PATCH', `/postulaciones/${idPostulacion}/aceptar`)
+}
+
+export function rechazarPostulacion(idPostulacion) {
+  return sendJson('PATCH', `/postulaciones/${idPostulacion}/rechazar`)
+}

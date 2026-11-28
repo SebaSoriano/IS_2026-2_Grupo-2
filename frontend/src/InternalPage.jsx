@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import AdoptionSection from './components/adopciones/AdoptionSection.jsx'
 import { inventoryActions } from './data/inventoryActions.js'
 import { sections } from './data/sections.js'
@@ -10,14 +10,15 @@ import VolunteerSection from './components/signup/VolunteerSection.jsx'
 import DonationSection from './components/donaciones/DonationSection.jsx'
 import SesionUsuario from './components/SesionUsuario.jsx'
 import { usePermisos } from './sesion/sesion.js'
-
+import PostulacionSection from './components/postulaciones/PostulacionSection.jsx'
+import { ROLES } from './data/permisos.js'
 // cada seccion usa su path si lo tiene (ej: horario en /intranet/horario), si no /<id>
 const sectionPath = (section) => section.path ?? `/${section.id}`
 
 // tambien reconoce subrutas, ej: /intranet/horario/asistencia sigue siendo la seccion horario
-function getSectionFromPath(pathname) {
+function getSectionFromPath(pathname, secciones) {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/'
-  return sections.find((section) => {
+  return secciones.find((section) => {
     const path = sectionPath(section)
     return normalizedPath === path || normalizedPath.startsWith(`${path}/`)
   })?.id
@@ -32,11 +33,16 @@ export default function InternalPage({ usuario }) {
   // "Añadir Registro" y "Exportar Registros" los ven todos los roles;
   // "Modificar Registro" y "Eliminar Registro" solo Admin y Veterinaria
   const { puedeEditar } = usePermisos()
+  const esAdmin = usuario?.rol === ROLES.ADMIN
+  const secciones = useMemo(
+    () => sections.filter((section) => !section.soloAdmin || esAdmin),
+    [esAdmin],
+  )
   const accionesInventario = puedeEditar
     ? inventoryActions
     : inventoryActions.filter((action) => !ACCIONES_QUE_EDITAN_INVENTARIO.includes(action))
   const [activeSection, setActiveSection] = useState(
-    () => getSectionFromPath(window.location.pathname) ?? 'adopcion',
+    () => getSectionFromPath(window.location.pathname, secciones) ?? 'adopcion',
   )
   const [isInventoryCreateOpen, setIsInventoryCreateOpen] = useState(false)
   const [isInventoryEditOpen, setIsInventoryEditOpen] = useState(false)
@@ -45,7 +51,7 @@ export default function InternalPage({ usuario }) {
 
   useEffect(() => {
     const syncSectionWithPath = () => {
-      const sectionId = getSectionFromPath(window.location.pathname)
+      const sectionId = getSectionFromPath(window.location.pathname, secciones)
       if (sectionId) {
         setActiveSection(sectionId)
         if (sectionId !== 'inventario') {
@@ -64,7 +70,7 @@ export default function InternalPage({ usuario }) {
     syncSectionWithPath()
     window.addEventListener('popstate', syncSectionWithPath)
     return () => window.removeEventListener('popstate', syncSectionWithPath)
-  }, [])
+  }, [secciones])
 
   const navigateToSection = (event, section) => {
     if (
@@ -103,7 +109,7 @@ export default function InternalPage({ usuario }) {
         </div>
 
         <nav className="section-nav" aria-label="Secciones principales">
-          {sections.map((section) => (
+          {secciones.map((section) => (
             <a
               className={`nav-link${activeSection === section.id ? ' is-active' : ''}`}
               href={sectionPath(section)}
@@ -117,7 +123,7 @@ export default function InternalPage({ usuario }) {
         </nav>
       </header>
 
-      {sections.map((section) => (
+      {secciones.map((section) => (
         <section
           className={`section-area section-area--${section.id}`}
           aria-label={`Área de ${section.label}`}
@@ -183,6 +189,9 @@ export default function InternalPage({ usuario }) {
           )}
           {section.id === 'donaciones' && activeSection === 'donaciones' && (
             <DonationSection />
+          )}
+          {section.id=== 'postulaciones'&&activeSection=== 'postulaciones' &&(
+            <PostulacionSection/>
           )}
         </section>
       ))}

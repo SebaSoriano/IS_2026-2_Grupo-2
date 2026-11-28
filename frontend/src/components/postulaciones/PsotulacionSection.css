@@ -1,0 +1,30 @@
+/* Pestaña Postulaciones: el mismo diseño que Adopción
+   (botones a la izquierda, tabla a la derecha). La tabla usa las clases de AdoptionSection.css */
+.section-area--postulaciones:not([hidden]) {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 30px 16px;
+}
+
+.section-area--postulaciones .area-actions {
+  padding: 0;
+}
+
+.area-actions--postulaciones .area-action {
+  width: 164px;
+}
+
+/* Botón de la vista activa ("En revisión" o "Historial") */
+.area-actions--postulaciones .area-action.is-active {
+  color: #064c3e;
+  background: #19efa0;
+}
+
+@media (max-width: 760px) {
+  .section-area--postulaciones:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -135,7 +135,13 @@ export default function PublicPage() {
           <button type="button" className="btn-header btn-donar" onClick={() => setVistaDonar('opciones')}>
             DONAR
           </button>
-          <button type="button" className="btn-header btn-volun">SE VOLUNTARIO</button>
+          <button
+            type="button"
+            className="btn-header btn-volun"
+            onClick={() => window.location.assign('/postular')}
+          >
+            SE VOLUNTARIO
+          </button>
           <button
             type="button"
             className="btn-header btn-intranet"

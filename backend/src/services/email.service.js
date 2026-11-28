@@ -228,3 +228,67 @@ export async function sendDonationScheduledNotification(donacion) {
     }),
   });
 }
+
+// Texto del cargo para el correo
+const CARGOS = { voluntario: 'voluntario/a', veterinario: 'veterinario/a' };
+
+// Le avisa al postulante la fecha y hora de su entrevista
+export async function sendEntrevistaAgendada({ correo, nombre, cargo, fechaEntrevista }) {
+  // Ej: "martes, 1 de diciembre de 2026, 15:30" (mismo formato que la visita de adopción)
+  const fecha = fechaEntrevista.toLocaleString('es-CL', { dateStyle: 'full', timeStyle: 'short' });
+  const textoCargo = CARGOS[cargo] ?? cargo;
+  const direccion = process.env.REFUGIO_DIRECCION; // opcional
+
+  await getTransporter().sendMail({
+    from: process.env.SMTP_USER,
+    to: correo,
+    subject: 'Tienes una entrevista en StrayPaws',
+    attachments: [emailLogoAttachment()],
+    text: [
+      `Hola, ${nombre}:`,
+      '',
+      `Revisamos tu postulación como ${textoCargo} y queremos conocerte.`,
+      `Tu entrevista es el ${fecha}.`,
+      direccion ? `Dirección: ${direccion}` : null,
+      '',
+      'Si no puedes asistir, responde este correo para coordinar otra fecha.',
+    ].filter((linea) => linea !== null).join('\n'),
+    html: await loadEmailTemplate('postulacion-entrevista.html', {
+      preheader: `Tu entrevista es el ${fecha}.`,
+      nombre,
+      cargo: textoCargo,
+      fecha,
+      direccion,
+    }),
+  });
+}
+
+// Le avisa al postulante que fue aceptado y le manda sus datos para entrar a la intranet
+export async function sendPostulacionAceptada({ correo, nombre, cargo, rut, contrasena }) {
+  const textoCargo = CARGOS[cargo] ?? cargo;
+
+  await getTransporter().sendMail({
+    from: process.env.SMTP_USER,
+    to: correo,
+    subject: '¡Bienvenido/a a StrayPaws! Tus datos para entrar a la intranet',
+    attachments: [emailLogoAttachment()],
+    text: [
+      `Hola, ${nombre}:`,
+      '',
+      `¡Tu postulación como ${textoCargo} fue aceptada! Ya tienes una cuenta en la intranet del refugio.`,
+      '',
+      `RUT: ${rut}`,
+      `Contraseña temporal: ${contrasena}`,
+      '',
+      'Entra desde la página del refugio con el botón "Acceder a Intranet".',
+      'No compartas esta contraseña con nadie.',
+    ].join('\n'),
+    html: await loadEmailTemplate('postulacion-aceptada.html', {
+      preheader: `Tu postulación como ${textoCargo} fue aceptada.`,
+      nombre,
+      cargo: textoCargo,
+      rut,
+      contrasena,
+    }),
+  });
+}

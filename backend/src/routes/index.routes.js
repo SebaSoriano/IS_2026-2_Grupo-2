@@ -11,7 +11,7 @@ import historialRoutes from './historial.routes.js';
 import procedimientosRoutes from './procedimientos.routes.js';
 import usuariosRoutes from './usuario.routes.js';
 import animalesPublicosRoutes from './animalesPublicos.routes.js';
-
+import postulacionesRoutes from './postulaciones.routes.js';
 import authRoutes from './authRoutes.js';
 import { requireAuth, requireEdicion } from '../middlewares/auth.middleware.js';
 
@@ -37,6 +37,10 @@ router.use('/adopciones', adopcionesRoutes);
 
 // Catálogo público de animales; este router se monta sin conSesion.
 router.use('/animalesPublicos', animalesPublicosRoutes);
+
+// postulaciones: enviar una es pública (formulario "Sé voluntario");
+// todo lo demás es solo del Admin, y eso se revisa dentro de postulaciones.routes.js
+router.use('/postulaciones', postulacionesRoutes);
 
 // ---------- Rutas de la intranet (piden sesión) ----------
 // Cada sección pasa por dos middlewares, en este orden:

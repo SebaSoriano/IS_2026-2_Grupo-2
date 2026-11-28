@@ -74,3 +74,16 @@ export const recibirCertificado = (req, res, next) => {
     next(error);
   });
 };
+
+// Formulario público de postulación: el CV (PDF) llega en el campo "cv" y queda en req.file.
+// Es opcional aquí; el service exige que venga cuando el cargo es veterinario
+export const recibirCv = (req, res, next) => {
+  subida.single('cv')(req, res, (error) => {
+    if (!error) return next();
+    if (error.code === 'LIMIT_FILE_SIZE') return next(new HttpError(413, 'El currículum no puede superar los 5 MB'));
+    if (error.code === 'LIMIT_UNEXPECTED_FILE' || error.code === 'LIMIT_FILE_COUNT') {
+      return next(new HttpError(400, 'Envía un solo archivo en el campo "cv"'));
+    }
+    next(error);
+  });
+};
