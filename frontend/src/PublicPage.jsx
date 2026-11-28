@@ -7,6 +7,11 @@ import Modal from './schedule/Modal.jsx';
 import perroImage from './assets/perro.png';
 import gatoImage from './assets/cat.png';
 import { getAnimalesPublicos } from './services/api.js';
+import { SEXOS_ANIMAL } from './data/estados.js';
+import AnimalCarrusel from './components/animales/AnimalCarrusel.jsx';
+import AnimalSaludPublica from './components/animales/AnimalSaludPublica.jsx';
+import EstadoSalud from './components/animales/EstadoSalud.jsx';
+import { nombreCortoVacuna } from './data/saludPublica.js';
 
 function fotoDeEjemplo(especie) {
   const especieNormalizada = especie.trim().toLowerCase();
@@ -35,6 +40,18 @@ function TarjetaAnimal({ animal, onVerDetalles }) {
       </div>
       <div className="pet-card__details">
         <h3>{animal.nombre_animal}</h3>
+        {/* Estado de las vacunas obligatorias de su especie (ej: Antirrábica y Óctuple en perros).
+            El backend lo calcula cada vez que se carga la página, así que cambia apenas se registra una vacuna */}
+        {animal.vacunas?.length > 0 && (
+          <ul className="pet-card__vacunas" aria-label="Vacunas">
+            {animal.vacunas.map((vacuna) => (
+              <li key={vacuna.nombre}>
+                <span>{nombreCortoVacuna(vacuna.nombre)}</span>
+                <EstadoSalud estado={vacuna.estado} />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="pet-card__actions">
           <button
             className="pet-card__details-button"
@@ -56,6 +73,8 @@ function TarjetaAnimal({ animal, onVerDetalles }) {
 export default function PublicPage() {
   const [vistaDonar, setVistaDonar] = useState(null);
   const [animalDetalles, setAnimalDetalles] = useState(null);
+  // Animal cuyas fotos se están mirando en el carrusel (null = carrusel cerrado)
+  const [animalFotos, setAnimalFotos] = useState(null);
   const [animales, setAnimales] = useState([]);
   const [estadoCarga, setEstadoCarga] = useState('cargando');
   const [errorCarga, setErrorCarga] = useState('');
@@ -216,6 +235,12 @@ export default function PublicPage() {
                 <dt>Especie</dt>
                 <dd>{animalDetalles.especie_animal}</dd>
               </div>
+              {animalDetalles.sexo_animal && (
+                <div>
+                  <dt>Sexo</dt>
+                  <dd>{SEXOS_ANIMAL[animalDetalles.sexo_animal]}</dd>
+                </div>
+              )}
               <div>
                 <dt>Edad</dt>
                 <dd>{textoEdad(animalDetalles.edad)}</dd>
@@ -230,14 +255,37 @@ export default function PublicPage() {
               </div>
             </dl>
           </div>
+          {/* key: si se abre otro animal, el resumen se crea de nuevo y vuelve a pedir sus datos */}
+          <AnimalSaludPublica key={animalDetalles.id_animal} animal={animalDetalles} />
           <div className="modal__actions">
+            {animalDetalles.fotos?.length > 1 && (
+              <button
+                className="pet-card__details-button"
+                type="button"
+                onClick={() => {
+                  setAnimalFotos(animalDetalles);
+                  setAnimalDetalles(null);
+                }}
+              >
+                Ver todas las fotos ({animalDetalles.fotos.length})
+              </button>
+            )}
             <a className="pet-card__adopt-button" href={`/adoptar?animal=${animalDetalles.id_animal}`}>
               Quiero adoptar a {animalDetalles.nombre_animal}
             </a>
           </div>
         </Modal>
       )}
-
+      {animalFotos && (
+        <AnimalCarrusel
+          animal={animalFotos}
+          puedeEliminar={false}
+          onClose={() => {
+            setAnimalDetalles(animalFotos);
+            setAnimalFotos(null);
+          }}
+        />
+      )}
       {vistaDonar === 'opciones' && (
         <DonationPanels onContinuar={setVistaDonar} onClose={cerrarDonar} />
       )}

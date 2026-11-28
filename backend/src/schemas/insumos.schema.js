@@ -92,9 +92,6 @@ const insumoSchema = z.object({
     .int('cantidad debe ser un entero')
     .min(0, 'cantidad debe ser mayor o igual a 0')
     .max(99_999, 'cantidad no puede superar 99999'),
-  rut_usuario: z.string()
-    .trim()
-    .min(1, 'rut_usuario debe ser un texto no vacío'),
 }).strict();
 
 

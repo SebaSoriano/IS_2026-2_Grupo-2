@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { actualizarInsumo, crearInsumo } from '../services/api.js'
+import { actualizarInsumo, crearInsumo } from '../../services/api.js'
 import './InventoryForm.css'
 
 const TIPOS_INSUMO = [
@@ -9,6 +9,14 @@ const TIPOS_INSUMO = [
   'Limpieza',
   'Accesorios y juguetes',
   'Otros',
+]
+
+const ESTADOS_INSUMO = [
+  'Nuevo',
+  'Recién usado',
+  'A medio usar',
+  'Usado',
+  'Vencido',
 ]
 
 const EMPTY_FORM = {
@@ -21,7 +29,6 @@ const EMPTY_FORM = {
   fecha_vencimiento: '',
   descripcion: '',
   cantidad: '',
-  rut_usuario: '',
 }
 
 function getTodayDateString() {
@@ -44,7 +51,6 @@ function formFromInsumo(insumo) {
     fecha_vencimiento: dateForInput(insumo.fecha_vencimiento),
     descripcion: insumo.descripcion ?? '',
     cantidad: String(insumo.cantidad ?? ''),
-    rut_usuario: insumo.usuario?.rut_usuario ?? insumo.rut_usuario ?? '',
   }
 }
 
@@ -120,7 +126,6 @@ export default function InventoryForm({
       fecha_vencimiento: form.fecha_vencimiento || null,
       descripcion: form.descripcion.trim() || null,
       cantidad: Number(form.cantidad),
-      rut_usuario: form.rut_usuario.trim(),
     }
 
     if (unchangedPastExpiration) {
@@ -345,26 +350,6 @@ export default function InventoryForm({
           {formErrors.descripcion && (
             <span className="inventory-form-error">
               {formErrors.descripcion}
-            </span>
-          )}
-        </label>
-
-        <label className="inventory-form-field">
-          RUT del usuario que registra
-          <input
-            name="rut_usuario"
-            value={form.rut_usuario}
-            onChange={updateFormField}
-            required
-            aria-invalid={Boolean(formErrors.rut_usuario)}
-            aria-describedby="inventory-rut-help"
-          />
-          <span id="inventory-rut-help">
-            Más adelante se asociará automáticamente a la sesión iniciada.
-          </span>
-          {formErrors.rut_usuario && (
-            <span className="inventory-form-error">
-              {formErrors.rut_usuario}
             </span>
           )}
         </label>

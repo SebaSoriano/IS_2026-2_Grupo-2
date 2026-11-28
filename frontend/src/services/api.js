@@ -456,9 +456,15 @@ export function getAnimalParaAdoptar(idAnimal) {
   return getJson(`/adopciones/animales/${idAnimal}`)
 }
 
-// Pública: envía los datos del adoptante y el animal que le interesa
-export function enviarSolicitudAdopcion(datos) {
-  return postJson('/adopciones/solicitudes', datos)
+// Pública: envía los datos del adoptante, el animal que le interesa y el PDF del certificado.
+// formData es un FormData (texto + archivo); por eso usa postFormData y no postJson
+export function enviarSolicitudAdopcion(formData) {
+  return postFormData('/adopciones/solicitudes', formData)
+}
+
+// Intranet (solo Admin): dirección para abrir el PDF del certificado en una pestaña nueva
+export function urlCertificado(idAdoptante) {
+  return `${API_BASE_URL}/adopciones/adoptantes/${idAdoptante}/certificado`
 }
 
 // Intranet: solicitudes abiertas (pendientes y en proceso)
@@ -573,9 +579,24 @@ export function terminarEnvase(id) {
   return sendJson('PATCH', `/insumos/${id}/terminar`)
 }
 
-// Salidas y devoluciones del inventario (las genera el historial médico), de la más reciente a la más antigua
+// Salidas y devoluciones del inventario, de la más reciente a la más antigua
 export function getMovimientosInventario() {
   return getJson('/insumos/movimientos')
+}
+
+// Registra y consulta los lotes de insumos utilizados durante el día.
+export function crearConsumoDiario(insumos) {
+  return postJson('/insumos/consumos-diarios', { insumos })
+}
+
+export async function getConsumosDiarios() {
+  const consumos = await getJson('/insumos/consumos-diarios')
+
+  if (!Array.isArray(consumos)) {
+    throw new Error('La respuesta de consumos diarios no es válida.')
+  }
+
+  return consumos
 }
 
 // ---------- Procedimientos médicos (catálogo) ----------
@@ -600,4 +621,24 @@ export function crearProcedimiento(nombre) {
 // Los registros médicos que ya lo usaban no cambian, porque guardan el nombre como texto.
 export function eliminarProcedimiento(id) {
   return sendJson('DELETE', `/procedimientos/${id}`)
+}
+
+// Resumen de salud de un animal para el "Ver detalles" de la página pública
+export async function getSaludAnimalPublico(id) {
+  const response = await fetch(`${API_BASE_URL}/animalesPublicos/animales/${id}/salud`, {
+    credentials: 'omit',
+  })
+  const contentType = response.headers.get('content-type') ?? ''
+
+  if (!contentType.includes('application/json')) {
+    throw new Error('La API devolvió una respuesta que no es JSON.')
+  }
+
+  const salud = await response.json()
+
+  if (!response.ok) {
+    throw new Error(salud.error ?? `Error HTTP ${response.status}`)
+  }
+
+  return salud
 }
