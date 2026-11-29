@@ -12,18 +12,10 @@ const formularioVacio = {
   direccion: '',
   telefono: '',
   correo: '',
-  fecha_nacimiento: '',
   tipo_vivienda: '',
   observaciones_adoptante: '',
 }
 
-// Fecha de hoy como AAAA-MM-DD (para no dejar elegir una fecha de nacimiento futura)
-function fechaDeHoy() {
-  const hoy = new Date()
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
-  const dia = String(hoy.getDate()).padStart(2, '0')
-  return `${hoy.getFullYear()}-${mes}-${dia}`
-}
 
 // Página pública /adoptar?animal=5
 // La abre el botón "Quiero adoptar" de la página principal. Muestra el animal elegido
@@ -98,7 +90,6 @@ export default function AdoptionRequestPage() {
       direccion: formulario.direccion,
       telefono: formulario.telefono.trim(),
       correo: formulario.correo.trim(),
-      fecha_nacimiento: formulario.fecha_nacimiento,
       tipo_vivienda: formulario.tipo_vivienda,
     }
     if (formulario.observaciones_adoptante.trim() !== '') {
@@ -221,12 +212,6 @@ export default function AdoptionRequestPage() {
               {errores.correo && <span className="adoptar__error">{errores.correo}</span>}
             </label>
 
-            <label className="adoptar__campo">
-              Fecha de nacimiento
-              <input name="fecha_nacimiento" type="date" value={formulario.fecha_nacimiento}
-                onChange={cambiarCampo} max={fechaDeHoy()} required />
-              {errores.fecha_nacimiento && <span className="adoptar__error">{errores.fecha_nacimiento}</span>}
-            </label>
             <label className="adoptar__campo">
               Certificado de antecedentes (PDF, máximo 5 MB)
               <input type="file" accept="application/pdf" onChange={elegirCertificado} required />

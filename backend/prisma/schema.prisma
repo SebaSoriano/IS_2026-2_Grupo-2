@@ -290,7 +290,6 @@ model adoptante {
   direccion                String
   telefono                 String
   correo                   String
-  fecha_nacimiento         DateTime
   observaciones_adoptante  String?
   tipo_vivienda            TipoVivienda
   // nombre del PDF guardado en backend/uploads/certificados (solo los que postulan desde la página pública)

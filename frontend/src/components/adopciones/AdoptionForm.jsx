@@ -3,13 +3,6 @@ import { getAnimales, registrarSolicitudManual } from '../../services/api.js'
 import { SEXOS_ANIMAL, TIPOS_VIVIENDA } from '../../data/estados.js'
 import './AdoptionForm.css'
 
-// Fecha de hoy en formato AAAA-MM-DD usando la hora de Chile (no la hora UTC)
-function fechaDeHoy() {
-  const hoy = new Date()
-  const mes = String(hoy.getMonth() + 1).padStart(2, '0')
-  const dia = String(hoy.getDate()).padStart(2, '0')
-  return `${hoy.getFullYear()}-${mes}-${dia}`
-}
 
 // Campos del formulario (los mismos nombres que pide el backend)
 const formularioVacio = {
@@ -18,7 +11,6 @@ const formularioVacio = {
   direccion: '',
   telefono: '',
   correo: '',
-  fecha_nacimiento: '',
   tipo_vivienda: '',
   observaciones_adoptante: '',
 }
@@ -71,7 +63,6 @@ export default function AdoptionForm({ onClose, onSaved }) {
       direccion: formulario.direccion,
       telefono: formulario.telefono.trim(),
       correo: formulario.correo.trim(),
-      fecha_nacimiento: formulario.fecha_nacimiento,
       tipo_vivienda: formulario.tipo_vivienda,
     }
     // El animal es opcional: solo se envía si se eligió uno
@@ -245,21 +236,6 @@ export default function AdoptionForm({ onClose, onSaved }) {
               {errores.correo && <span className="adoption-form__error">{errores.correo}</span>}
             </label>
           </div>
-
-          <label className="adoption-form__field">
-            Fecha de nacimiento
-            <input
-              name="fecha_nacimiento"
-              type="date"
-              value={formulario.fecha_nacimiento}
-              onChange={cambiarCampo}
-              max={fechaDeHoy()}
-              required
-            />
-            {errores.fecha_nacimiento && (
-              <span className="adoption-form__error">{errores.fecha_nacimiento}</span>
-            )}
-          </label>
 
           <label className="adoption-form__field">
             Observaciones (opcional)

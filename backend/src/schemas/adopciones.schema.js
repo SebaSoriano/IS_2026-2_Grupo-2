@@ -1,11 +1,5 @@
 import { z } from 'zod';
 
-// Recibe "AAAA-MM-DD" y lo entrega convertido a Date
-// abort: si la fecha no es valida, no se sigue revisando si es futura
-const fechaNoFutura = z.string()
-    .refine((valor) => !Number.isNaN(Date.parse(valor)), { message: 'Debe ser una fecha válida (AAAA-MM-DD)', abort: true })
-    .refine((valor) => new Date(valor) <= new Date(), 'La fecha no puede ser futura')
-    .transform((valor) => new Date(valor));
 
 // Recibe fecha y hora, ej: "2026-11-20T15:30" (lo que entrega un <input type="datetime-local">)
 // y la entrega convertida a Date. Debe ser en el futuro.
@@ -20,7 +14,6 @@ export const adoptanteSchema = z.object({
     direccion: z.string().trim().min(5, 'Debe tener al menos 5 caracteres').max(200, 'Debe tener como máximo 200 caracteres'),
     telefono: z.string().trim().regex(/^\+?\d{8,15}$/, 'Debe tener entre 8 y 15 dígitos (puede empezar con +)'),
     correo: z.string().trim().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Debe ser un correo válido'),
-    fecha_nacimiento: fechaNoFutura,
     tipo_vivienda: z.enum(['casa', 'departamento'], 'Debe elegir casa o departamento'),
     observaciones_adoptante: z.string().trim().max(500, 'Debe tener como máximo 500 caracteres').optional(),
 });
