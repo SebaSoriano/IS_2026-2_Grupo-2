@@ -15,6 +15,9 @@ const formatoChile = new Intl.DateTimeFormat('en-CA', {
     hourCycle: 'h23',
 });
 
+// define fecha minima, ninguna fecha puede ser anterior a 1990
+export const FECHA_MINIMA = fechaDesdeTexto('1990-01-01');
+
 // fecha (Date del dia a las 00:00 UTC, igual que los turnos) y hora ("HH:MM") de este momento en Chile
 export const ahoraEnChile = () => {
     const partes = Object.fromEntries(formatoChile.formatToParts(new Date()).map(({ type, value }) => [type, value]));
