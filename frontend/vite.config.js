@@ -9,6 +9,9 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
+        // agrega el header X-Forwarded-For con la IP real del navegador,
+        // el backend la usa para el boton "Llegué" (ver 'trust proxy' en backend/src/app.js)
+        xfwd: true,
       },
       // Las fotos subidas las entrega el backend
       '/uploads': {

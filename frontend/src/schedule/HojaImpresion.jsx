@@ -140,8 +140,8 @@ function HorarioMensual({ usuarios, mes }) {
   )
 }
 
-// staff con turnos en la semana; en cada dia sus turnos con ✓ (llego a la hora), la hora si llego tarde,
-// ✗ (no registro llegada) o sin marca si el turno aun no termina
+// staff con turnos en la semana; en cada dia sus turnos con un tick (llego a la hora), la hora si llego tarde,
+// con una "x" (no registro llegada) o sin marca si el turno aun no termina
 function AsistenciaSemanal({ usuarios, semana }) {
   const fechas = Array.from({ length: 7 }, (_, i) => sumarDias(semana, i))
 

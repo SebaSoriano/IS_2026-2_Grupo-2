@@ -907,7 +907,7 @@
 .attendance-cell {
   /* el alto lo da la fila (--asistencia-fila) */
   padding: 0;
-  /* centra el ✓ y el conteo cuando la celda no tiene botón (Voluntario, solo lectura) */
+  /* centra el tick y el conteo cuando la celda no tiene botón (Voluntario, solo lectura) */
   text-align: center;
 }
 
