@@ -30,6 +30,12 @@ export const ingresoManualSchema = adoptanteSchema.extend({
     id_animal: z.number().int().positive('Debe elegir un animal').optional(),
 });
 
+// PUT /api/adopciones/adoptantes/:id (solo Admin)
+// Los mismos campos del adoptante, todos opcionales, pero debe venir al menos uno
+export const actualizarAdoptanteSchema = adoptanteSchema
+    .partial()
+    .refine((datos) => Object.keys(datos).length > 0, 'Debe enviar al menos un campo para modificar');
+    
 // POST /api/adopciones/solicitudes/existente
 // Un adoptante que ya está registrado + un animal disponible
 export const solicitudExistenteSchema = z.object({

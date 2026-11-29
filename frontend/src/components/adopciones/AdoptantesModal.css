@@ -1,0 +1,10 @@
+/* La lista tiene varias columnas: el popup es más ancho que los demás (por defecto .modal mide 520px) */
+.modal.adoptantes-modal {
+  max-width: 960px;
+}
+
+.adoptantes-modal__aviso {
+  margin: 0 0 12px;
+  color: #064c3e;
+  font-weight: 700;
+}

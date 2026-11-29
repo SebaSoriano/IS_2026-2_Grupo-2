@@ -41,6 +41,12 @@ export const getAdoptantes = async (req, res) => {
   res.json(adoptantes);
 };
 
+// PUT /api/adopciones/adoptantes/:id
+export const updateAdoptante = async (req, res) => {
+  const adoptante = await adopcionesService.actualizarAdoptante(req.params.id, req.body);
+  res.json(adoptante);
+};
+
 // GET /api/adopciones/adoptantes/:id/certificado
 // res.sendFile envía el archivo; por la extensión .pdf el navegador lo abre como PDF
 export const getCertificado = async (req, res) => {

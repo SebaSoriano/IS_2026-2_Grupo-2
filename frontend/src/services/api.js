@@ -494,6 +494,11 @@ export async function getAdoptantes() {
   return adoptantes
 }
 
+// Intranet (solo Admin): modifica los datos de un adoptante. Devuelve el adoptante actualizado
+export function actualizarAdoptante(idAdoptante, datos) {
+  return sendJson('PUT', `/adopciones/adoptantes/${idAdoptante}`, datos)
+}
+
 // Intranet: inicia una adopción con un adoptante existente. datos: { id_adoptante, id_animal }
 export function registrarSolicitudExistente(datos) {
   return postJson('/adopciones/solicitudes/existente', datos)

@@ -7,6 +7,7 @@ import {
   createSolicitudManual,
   getAdoptantes,
   getCertificado,
+  updateAdoptante,
   createSolicitudExistente,
   agendarVisita,
   rechazarSolicitud,
@@ -15,7 +16,7 @@ import {
 import { validate } from '../middlewares/validate.middleware.js';
 import { recibirCertificado } from '../middlewares/upload.middleware.js';
 import { idParamSchema } from '../schemas/idParam.schema.js';
-import { solicitudAdopcionSchema, ingresoManualSchema, solicitudExistenteSchema, visitaSchema } from '../schemas/adopciones.schema.js';
+import { solicitudAdopcionSchema, ingresoManualSchema, solicitudExistenteSchema, visitaSchema, actualizarAdoptanteSchema } from '../schemas/adopciones.schema.js';
 import { requireAuth, requireRol } from '../middlewares/auth.middleware.js';
 import { ROLES } from '../config/roles.js';
 
@@ -49,5 +50,7 @@ router.patch('/solicitudes/:id/rechazar', soloAdmin, id, rechazarSolicitud);
 router.patch('/solicitudes/:id/adoptar', soloAdmin, id, marcarAdoptado);
 // El certificado de antecedentes es un dato personal: solo lo ve el Admin
 router.get('/adoptantes/:id/certificado', soloAdmin, id, getCertificado);
+// Modificar los datos de un adoptante también es solo del Admin
+router.put('/adoptantes/:id', soloAdmin, id, validate(actualizarAdoptanteSchema, 'body'), updateAdoptante);
 
 export default router;

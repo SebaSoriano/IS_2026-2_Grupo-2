@@ -10,6 +10,7 @@ import { ESTADOS_SOLICITUD, TIPOS_VIVIENDA } from '../../data/estados.js'
 import AdoptionForm from './AdoptionForm.jsx'
 import VisitaForm from './VisitaForm.jsx'
 import SolicitudExistenteForm from './SolicitudExistenteForm.jsx'
+import AdoptantesModal from './AdoptantesModal.jsx'
 import './AdoptionSection.css'
 import { usePermisos } from '../../sesion/sesion.js'
 
@@ -120,6 +121,13 @@ export default function AdoptionSection() {
     }
   }
 
+  // AdoptantesModal avisa al cerrar si se modificó algún adoptante:
+  // en ese caso se recargan las tablas, porque muestran sus datos (nombre, teléfono, correo...)
+  function adoptantesCerrado(huboCambios) {
+    setPopup(null)
+    if (huboCambios) recargar('Se actualizaron los datos de los adoptantes')
+  }
+
   // Para "Rechazar" y "Marcar como adoptado": confirma, llama al backend y recarga
   async function ejecutar(accion, pregunta, textoExito) {
     if (!window.confirm(pregunta)) return
@@ -181,6 +189,13 @@ export default function AdoptionSection() {
         >
           Adopciones Registradas
         </button>
+
+        {/* Ver y modificar adoptantes es solo del Admin (el backend también lo exige) */}
+        {puedeGestionarAdopciones && (
+          <button className="area-action" type="button" onClick={() => abrirPopup('adoptantes')}>
+            Ver Adoptantes
+          </button>
+        )}
 
         {/* Ingresar adoptantes y solicitudes lo pueden hacer todos los roles */}
         {puedeAgregar && vista === 'solicitudes' && (
@@ -367,6 +382,9 @@ export default function AdoptionSection() {
       )}
       {popup === 'solicitud' && (
         <SolicitudExistenteForm onClose={() => setPopup(null)} onSaved={solicitudIngresada} />
+      )}
+      {popup === 'adoptantes' && (
+        <AdoptantesModal onClose={adoptantesCerrado} />
       )}
       {popup === 'visita' && solicitudSeleccionada && (
         <VisitaForm

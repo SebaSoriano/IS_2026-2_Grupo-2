@@ -149,9 +149,26 @@ export async function getCertificado(id_adoptante) {
 export const getAdoptantes = () =>
   prisma.adoptante.findMany({
     orderBy: { nombre_adoptante: 'asc' },
-    select: { id_adoptante: true, nombre_adoptante: true, correo: true },
+    select: {
+      id_adoptante: true,
+      nombre_adoptante: true,
+      correo: true,
+      telefono: true,
+      direccion: true,
+      tipo_vivienda: true,
+      observaciones_adoptante: true,
+      certificado_antecedentes: true,
+    },
   });
 
+// Modifica los datos de un adoptante (solo Admin).
+// Si el id no existe, Prisma lanza P2025 y el errorHandler responde 404
+export const actualizarAdoptante = (id_adoptante, datos) =>
+  prisma.adoptante.update({
+    where: { id_adoptante },
+    data: datos,
+  });
+  
 // Inicia un proceso de adopción con un adoptante que ya existe y un animal disponible.
 // La solicitud queda "en proceso" y el animal también.
 export const crearSolicitudExistente = ({ id_adoptante, id_animal }) =>
