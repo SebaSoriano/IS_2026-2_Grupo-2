@@ -278,9 +278,10 @@ export const rechazarSolicitud = (id_solicitud) =>
     });
   });
 
+
 // Marca la adopción como hecha:
-// 1. crea la fila en "adopciones" (fecha de hoy y el usuario que inició sesión)
-// 2. la solicitud pasa a "adoptada" y el animal a "adoptado"
+// 1. el animal pasa a "adoptado" y la solicitud a "adoptada"
+// 2. crea la fila en "adopciones" (fecha de hoy y el usuario que inició sesión)
 // 3. las otras solicitudes abiertas por el mismo animal se rechazan
 export const marcarAdoptado = (id_solicitud, rut_usuario) =>
   prisma.$transaction(async (tx) => {
@@ -290,6 +291,18 @@ export const marcarAdoptado = (id_solicitud, rut_usuario) =>
       throw new HttpError(409, 'Solo se puede marcar como adoptada una solicitud en proceso (primero agenda la visita)');
     }
 
+    // El animal pasa a "adoptado" ANTES de crear la adopción, porque la adopción se devuelve
+    // con los datos del animal (include) y así la respuesta ya muestra "adoptado" y no "en_proceso"
+    await tx.animales.update({
+      where: { id_animal: solicitud.id_animal },
+      data: { estado_animal: 'adoptado' },
+    });
+
+    await tx.solicitudes_adopcion.update({
+      where: { id_solicitud },
+      data: { estado: 'adoptada' },
+    });
+
     const adopcion = await tx.adopciones.create({
       data: {
         fecha_adopcion: new Date(),
@@ -298,16 +311,6 @@ export const marcarAdoptado = (id_solicitud, rut_usuario) =>
         id_usuario: rut_usuario,
       },
       include: { animal: true, adoptante: true },
-    });
-
-    await tx.solicitudes_adopcion.update({
-      where: { id_solicitud },
-      data: { estado: 'adoptada' },
-    });
-
-    await tx.animales.update({
-      where: { id_animal: solicitud.id_animal },
-      data: { estado_animal: 'adoptado' },
     });
 
     await tx.solicitudes_adopcion.updateMany({
