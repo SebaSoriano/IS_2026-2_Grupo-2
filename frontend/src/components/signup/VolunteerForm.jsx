@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { actualizarUsuario, crearUsuario } from '../../services/api.js'
 import { roles } from '../../data/roles.js'
+import CampoFecha from '../fecha/CampoFecha.jsx'
+import { hoyIso } from '../../utils/fechas.js'
 import './VolunteerForm.css'
 
 // Valores iniciales al crear
@@ -239,11 +241,12 @@ export default function VolunteerForm({ usuario, onClose, onSaved }) {
         <div className="volunteer-form__row">
           <label className="volunteer-form__field">
             Fecha de nacimiento (opcional)
-            <input
+            {/* Se escribe como DD-MM-AAAA; CampoFecha entrega "AAAA-MM-DD" */}
+            <CampoFecha
               name="fecha_nacimiento"
-              type="date"
               value={formulario.fecha_nacimiento}
               onChange={cambiarCampo}
+              max={hoyIso()}
             />
             {errores.fecha_nacimiento && (
               <span className="volunteer-form__error">{errores.fecha_nacimiento}</span>
