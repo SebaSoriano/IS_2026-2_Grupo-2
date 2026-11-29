@@ -24,6 +24,23 @@ const ESTADOS_INSUMO = [
 const normalizarNombre = (texto) =>
   texto.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+function claveProducto(insumo) {
+  return JSON.stringify([
+    normalizarNombre(insumo.tipo_insumo ?? ''),
+    normalizarNombre(insumo.marca ?? ''),
+    insumo.unidad_medida ?? 'unidad',
+    insumo.tipo_control ?? 'contable',
+    normalizarNombre(insumo.descripcion ?? ''),
+  ])
+}
+
+function claveLote(insumo) {
+  const fechaVencimiento = insumo.fecha_vencimiento
+    ? new Date(insumo.fecha_vencimiento).toISOString().slice(0, 10)
+    : ''
+  return JSON.stringify([claveProducto(insumo), fechaVencimiento])
+}
+
 const EMPTY_FORM = {
   tipo_insumo: '',
   unidad_medida: '',
@@ -71,6 +88,7 @@ export default function InventoryForm({
   isOpen,
   insumo = null,
   onClose,
+  insumos = [],
   onCreated,
   onUpdated,
 }) {
@@ -90,6 +108,7 @@ export default function InventoryForm({
   const [formErrors, setFormErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [loteSeleccionado, setLoteSeleccionado] = useState('')
   const {
     marcas,
     estado: estadoMarcas,
@@ -102,6 +121,31 @@ export default function InventoryForm({
     valor: marca.id_marca,
     texto: marca.nombre,
   }))
+  const productosExistentes = [
+    ...new Map(
+      insumos
+        .filter((item) => item.descripcion?.trim())
+        .map((item) => [claveProducto(item), item]),
+    ).values(),
+  ]
+  const opcionesDescripciones = productosExistentes.map((item) => ({
+    valor: item.id,
+    texto: `${item.descripcion}${item.marca ? ` — ${item.marca}` : ''} (${item.tipo_insumo})`,
+  }))
+  const lotesCoincidentes = !isEditing && form.descripcion.trim() && Number(form.cantidad) > 0
+    ? insumos.filter((item) => (
+      item.id_donacion == null
+      && item.tipo_control === 'contable'
+      && claveLote(item) === claveLote({
+        ...form,
+        fecha_vencimiento: form.fecha_vencimiento || null,
+        tipo_control: 'contable',
+      })
+    ))
+    : []
+  const loteSeleccionadoExiste = lotesCoincidentes.some(
+    (lote) => String(lote.id) === loteSeleccionado,
+  )
   const textoMarca = normalizarNombre(form.marca)
   const haySugerencias =
     textoMarca !== '' &&
@@ -190,13 +234,31 @@ export default function InventoryForm({
     }
 
     try {
-      const insumoGuardado = isEditing
-        ? await actualizarInsumo(insumo.id, payload)
-        : await crearInsumo(payload)
       if (isEditing) {
+        const insumoGuardado = await actualizarInsumo(insumo.id, payload)
         onUpdated(insumoGuardado)
       } else {
-        onCreated(insumoGuardado)
+        const loteExistente = lotesCoincidentes.find(
+          (lote) => String(lote.id) === loteSeleccionado,
+        )
+        if (loteExistente) {
+          const insumoActualizado = await actualizarInsumo(loteExistente.id, {
+            sumar_stock: true,
+            tipo_insumo: payload.tipo_insumo,
+            unidad_medida: payload.unidad_medida,
+            marca: payload.marca,
+            fecha_vencimiento: payload.fecha_vencimiento,
+            descripcion: payload.descripcion,
+            cantidad: payload.cantidad,
+          })
+          onUpdated(insumoActualizado, {
+            stockSumado: true,
+            cantidad: payload.cantidad,
+          })
+        } else {
+          const insumoGuardado = await crearInsumo(payload)
+          onCreated(insumoGuardado)
+        }
       }
       onClose()
     } catch (submitError) {
@@ -413,13 +475,29 @@ export default function InventoryForm({
 
         <label className="inventory-form-field">
           Descripción (opcional)
-          <textarea
+          <Autocompletar
             name="descripcion"
-            value={form.descripcion}
-            onChange={updateFormField}
+            opciones={opcionesDescripciones}
+            texto={form.descripcion}
+            onCambiarTexto={(texto) => setForm((currentForm) => ({ ...currentForm, descripcion: texto }))}
+            onElegir={(opcion) => {
+              const producto = productosExistentes.find((item) => item.id === opcion.valor)
+              if (!producto) return
+              setForm((currentForm) => isEditing
+                ? { ...currentForm, descripcion: producto.descripcion }
+                : {
+                  ...currentForm,
+                  tipo_insumo: producto.tipo_insumo,
+                  unidad_medida: producto.unidad_medida,
+                  marca: producto.marca ?? '',
+                  tipo_control: producto.tipo_control,
+                  descripcion: producto.descripcion,
+                })
+            }}
+            placeholder="Escribe o busca una descripción"
             maxLength={255}
-            rows={3}
-            aria-invalid={Boolean(formErrors.descripcion)}
+            error={formErrors.descripcion}
+            label="Descripción"
           />
           {formErrors.descripcion && (
             <span className="inventory-form-error">
@@ -427,6 +505,58 @@ export default function InventoryForm({
             </span>
           )}
         </label>
+
+        {lotesCoincidentes.length > 0 && (
+          <fieldset className="inventory-lot-match">
+            <legend className="inventory-lot-match__legend">Lotes coincidentes</legend>
+            <p className="inventory-lot-match__intro">
+              Encontré el mismo producto con este vencimiento. Elige un lote para sumar
+              el stock o crea uno separado.
+            </p>
+            <div className="inventory-lot-match__options">
+              <label className={`inventory-lot-match__option${loteSeleccionado === '' ? ' is-selected' : ''}`}>
+              <input
+                type="radio"
+                name="lote_existente"
+                value=""
+                checked={loteSeleccionado === ''}
+                onChange={() => setLoteSeleccionado('')}
+              />
+                <span className="inventory-lot-match__content">
+                  <strong>Crear un lote separado</strong>
+                  <small>El stock nuevo quedará en un registro distinto.</small>
+                </span>
+              </label>
+              {lotesCoincidentes.map((lote) => (
+                <label
+                  className={`inventory-lot-match__option${loteSeleccionado === String(lote.id) ? ' is-selected' : ''}`}
+                  key={lote.id}
+                >
+                  <input
+                    type="radio"
+                    name="lote_existente"
+                    value={lote.id}
+                    checked={loteSeleccionado === String(lote.id)}
+                    onChange={() => setLoteSeleccionado(String(lote.id))}
+                  />
+                  <span className="inventory-lot-match__content">
+                    <span className="inventory-lot-match__heading">
+                      <strong>Lote #{lote.id}</strong>
+                      <span className="inventory-lot-match__quantity">
+                        {lote.cantidad} {lote.unidad_medida}
+                      </span>
+                    </span>
+                    <small>
+                      {lote.fecha_vencimiento
+                        ? `Vence el ${new Date(lote.fecha_vencimiento).toISOString().slice(0, 10)}`
+                        : 'Sin fecha de vencimiento'}
+                    </small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <div className="inventory-form-actions">
           <button
@@ -445,9 +575,13 @@ export default function InventoryForm({
             {isSubmitting
               ? isEditing
                 ? 'Guardando...'
+                : loteSeleccionadoExiste
+                  ? 'Sumando...'
                 : 'Registrando...'
               : isEditing
                 ? 'Guardar cambios'
+                : loteSeleccionadoExiste
+                  ? 'Sumar al lote'
                 : 'Registrar insumo'}
           </button>
         </div>

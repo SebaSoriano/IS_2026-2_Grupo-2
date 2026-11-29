@@ -8,6 +8,7 @@ import {
   updateInsumo as updateInsumoRecord,
 } from '../services/insumo.service.js';
 import { isLowStock, sendLowStockNotification } from '../services/email.service.js';
+import { HttpError } from '../middlewares/error.middleware.js';
 
 async function notifyLowStock(insumo) {
   try {
@@ -90,6 +91,9 @@ export async function updateInsumo(req, res) {
     }
     return res.json(insumo);
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message });
+    }
     return handleDatabaseError(error, res);
   }
 }

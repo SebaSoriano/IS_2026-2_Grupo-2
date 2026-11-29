@@ -113,6 +113,42 @@ export const createInsumoSchema = insumoSchema
   });
 export const updateInsumoSchema = insumoSchema
   .partial()
+  .extend({ sumar_stock: z.literal(true).optional() })
   .strict()
-  .superRefine((datos, ctx) => validarUnidadYCantidad(datos, ctx))
+  .superRefine((datos, ctx) => {
+    validarUnidadYCantidad(datos, ctx);
+    if (datos.sumar_stock !== true) return;
+
+    const camposPermitidos = new Set([
+      'sumar_stock',
+      'tipo_insumo',
+      'unidad_medida',
+      'marca',
+      'descripcion',
+      'fecha_vencimiento',
+      'cantidad',
+    ]);
+
+    if (Object.keys(datos).some((campo) => !camposPermitidos.has(campo))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sumar_stock'],
+        message: 'Para sumar stock solo se envían los datos del lote y la cantidad',
+      });
+    }
+    if (!datos.tipo_insumo || !datos.unidad_medida || datos.cantidad === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sumar_stock'],
+        message: 'Faltan datos para identificar el lote y la cantidad que se suma',
+      });
+    }
+    if (datos.cantidad !== undefined && datos.cantidad < 1) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cantidad'],
+        message: 'La cantidad que se suma debe ser mayor que cero',
+      });
+    }
+  })
   .refine((data) => Object.keys(data).length > 0, 'Debe enviar al menos un campo para modificar');
