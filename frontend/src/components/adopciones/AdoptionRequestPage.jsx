@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { enviarSolicitudAdopcion, getAnimalParaAdoptar } from '../../services/api.js'
 import { SEXOS_ANIMAL, TIPOS_VIVIENDA } from '../../data/estados.js'
+import { textoEdad } from '../../utils/edad.js'
 import './AdoptionRequestPage.css'
 
 // El certificado de antecedentes: solo PDF y máximo 5 MB (lo mismo que revisa el backend)
@@ -165,7 +166,7 @@ export default function AdoptionRequestPage() {
               <p>
                 {animal.especie_animal}
                 {animal.sexo_animal && ` · ${SEXOS_ANIMAL[animal.sexo_animal]}`}
-                {' · '}{animal.edad === 0 ? 'Menos de 1 año' : `${animal.edad} años`}
+                {' · '}{textoEdad(animal.fecha_nacimiento_animal)}
               </p>
             </div>
           </div>

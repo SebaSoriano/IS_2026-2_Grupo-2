@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getAnimales, registrarSolicitudManual } from '../../services/api.js'
 import { SEXOS_ANIMAL, TIPOS_VIVIENDA } from '../../data/estados.js'
+import { textoEdad } from '../../utils/edad.js'
 import './AdoptionForm.css'
 
 
@@ -143,7 +144,7 @@ export default function AdoptionForm({ onClose, onSaved }) {
               <option value="">Selecciona un animal</option>
               {animales.map((animal) => (
                 <option value={animal.id_animal} key={animal.id_animal}>
-                  {animal.nombre_animal} ({animal.especie_animal}, {SEXOS_ANIMAL[animal.sexo_animal]}, {animal.edad} años)
+                  {animal.nombre_animal} ({animal.especie_animal}, {SEXOS_ANIMAL[animal.sexo_animal]}, {textoEdad(animal.fecha_nacimiento_animal)})
                 </option>
               ))}
             </select>

@@ -205,7 +205,8 @@ model movimiento_insumo {
 model animales {
   id_animal            Int          @id @default(autoincrement())
   nombre_animal        String       @db.VarChar(100)
-  edad                 Int
+  // fecha de nacimiento aproximada (solo la fecha, sin hora)
+  fecha_nacimiento_animal DateTime @db.Date
   via_ingreso          String       @db.VarChar(100)
   peso_animal          Float
   especie_animal       String       @db.VarChar(100)

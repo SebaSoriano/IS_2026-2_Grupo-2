@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { actualizarAnimal, crearAnimal, subirFotosAnimal } from '../../services/api.js'
 import { VIAS_DE_INGRESO } from '../../data/viasIngreso.js'
 import { ESTADOS_ANIMAL, SEXOS_ANIMAL } from '../../data/estados.js'
+import CampoFecha from '../fecha/CampoFecha.jsx'
+import { hoyIso } from '../../utils/fechas.js'
 import './AnimalForm.css'
 
 // Valores iniciales del formulario
@@ -10,7 +12,7 @@ const formularioVacio = {
     especie_animal: '',
     sexo_animal: '',
     via_ingreso: '',
-    edad: '',
+    fecha_nacimiento_animal: '',
     peso_animal: '',
     observaciones_animal: '',
 }
@@ -28,6 +30,13 @@ const MAXIMO_FOTOS_POR_SUBIDA = 5
 // "En proceso" y "Adoptado" los maneja la sección Adopción.
 const ESTADOS_EDITABLES = ['disponible', 'fallecido']
 
+// La fecha más antigua que se acepta: hace 20 años, en formato AAAA-MM-DD
+function fechaMinima() {
+    const fecha = new Date()
+    fecha.setFullYear(fecha.getFullYear() - 20)
+    return fecha.toLocaleDateString('en-CA')
+}
+
 // Convierte un animal de la base de datos en los valores del formulario
 function formularioDesdeAnimal(animal) {
     return {
@@ -36,7 +45,8 @@ function formularioDesdeAnimal(animal) {
         // los animales antiguos no tienen sexo: queda vacío para obligar a elegirlo
         sexo_animal: animal.sexo_animal ?? '',
         via_ingreso: animal.via_ingreso,
-        edad: String(animal.edad),
+        // del backend llega "2022-03-06T00:00:00.000Z"; el campo usa solo "2022-03-06"
+        fecha_nacimiento_animal: animal.fecha_nacimiento_animal.slice(0, 10),
         peso_animal: String(animal.peso_animal),
         observaciones_animal: animal.observaciones_animal ?? '',
         estado_animal: animal.estado_animal,
@@ -174,13 +184,13 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
         setMensajeError('')
         setEnviando(true)
 
-        // Los inputs entregan texto; el backend espera números en edad y peso
+        // Los inputs entregan texto; el backend espera números en elpeso
         let datos = {
             nombre_animal: formulario.nombre_animal,
             especie_animal: formulario.especie_animal,
             sexo_animal: formulario.sexo_animal,
             via_ingreso: formulario.via_ingreso,
-            edad: Number(formulario.edad),
+            fecha_nacimiento_animal: formulario.fecha_nacimiento_animal,
             peso_animal: Number(formulario.peso_animal),
             observaciones_animal: formulario.observaciones_animal,
         }
@@ -363,18 +373,19 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
 
             <div className="animal-form__row">
             <label className="animal-form__field">
-                Edad estimada (años)
-                <input
-                name="edad"
-                type="number"
-                value={formulario.edad}
+                Fecha de nacimiento aproximada
+                {/* Se escribe como DD-MM-AAAA, pero se guarda en formulario como AAAA-MM-DD */}
+                <CampoFecha
+                name="fecha_nacimiento_animal"
+                value={formulario.fecha_nacimiento_animal}
                 onChange={cambiarCampo}
-                min={0}
-                max={40}
-                step={1}
+                min={fechaMinima()}
+                max={hoyIso()}
                 required
                 />
-                {errores.edad && <span className="animal-form__error">{errores.edad}</span>}
+                {errores.fecha_nacimiento_animal && (
+                <span className="animal-form__error">{errores.fecha_nacimiento_animal}</span>
+                )}
             </label>
 
             <label className="animal-form__field">

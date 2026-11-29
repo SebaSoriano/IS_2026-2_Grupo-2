@@ -10,6 +10,18 @@ export const SEXOS_ANIMAL = ['macho', 'hembra'];
 // "en_proceso" y "adoptado" los pone el backend desde la sección Adopción.
 const ESTADOS_EDITABLES = ['disponible', 'fallecido'];
 
+// Fecha de nacimiento aproximada: llega como "AAAA-MM-DD" y se entrega convertida a Date.
+// No puede ser futura ni de hace más de 20 años
+const fechaNacimientoAnimal = z.string()
+  .refine((valor) => !Number.isNaN(Date.parse(valor)), { message: 'Debe ser una fecha válida', abort: true })
+  .refine((valor) => new Date(valor) <= new Date(), 'La fecha no puede ser futura')
+  .refine((valor) => {
+    const hace20Anios = new Date();
+    hace20Anios.setFullYear(hace20Anios.getFullYear() - 20);
+    return new Date(valor) >= hace20Anios;
+  }, 'La fecha no puede ser de hace más de 20 años')
+  .transform((valor) => new Date(valor));
+  
 // Reglas para las columnas que se escriben desde el formulario de animales.
 // El estado de salud se escribe en observaciones_animal.
 const animalSchema = z.object({
@@ -17,7 +29,7 @@ const animalSchema = z.object({
   especie_animal:       z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres'),
   sexo_animal:          z.enum(SEXOS_ANIMAL, 'Debe elegir macho o hembra'),
   via_ingreso:          z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres'),
-  edad:                 z.number().int('Debe ser un número entero').min(0).max(40),      // edad estimada, en años
+  fecha_nacimiento_animal: fechaNacimientoAnimal,                                    // fecha aproximada
   peso_animal:          z.number().min(0.01).max(150),                                   // en kg
   observaciones_animal: z.string().trim().max(1000, 'Debe tener como máximo 1000 caracteres').optional(),
 });

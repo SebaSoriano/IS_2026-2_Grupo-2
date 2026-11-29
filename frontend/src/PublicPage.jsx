@@ -9,6 +9,7 @@ import gatoImage from './assets/cat.png';
 import { getAnimalesPublicos } from './services/api.js';
 import { SEXOS_ANIMAL } from './data/estados.js';
 import AnimalCarrusel from './components/animales/AnimalCarrusel.jsx';
+import { textoEdad } from './utils/edad.js';
 import AnimalSaludPublica from './components/animales/AnimalSaludPublica.jsx';
 import EstadoSalud from './components/animales/EstadoSalud.jsx';
 import { nombreCortoVacuna } from './data/saludPublica.js';
@@ -18,12 +19,6 @@ function fotoDeEjemplo(especie) {
   if (especieNormalizada.includes('perro')) return perroImage;
   if (especieNormalizada.includes('gato')) return gatoImage;
   return null;
-}
-
-function textoEdad(edad) {
-  if (edad === 0) return 'Menos de 1 año';
-  if (edad === 1) return '1 año';
-  return `${edad} años`;
 }
 
 function TarjetaAnimal({ animal, onVerDetalles }) {
@@ -249,7 +244,7 @@ export default function PublicPage() {
               )}
               <div>
                 <dt>Edad</dt>
-                <dd>{textoEdad(animalDetalles.edad)}</dd>
+                <dd>{textoEdad(animalDetalles.fecha_nacimiento_animal)}</dd>
               </div>
               <div>
                 <dt>Peso</dt>

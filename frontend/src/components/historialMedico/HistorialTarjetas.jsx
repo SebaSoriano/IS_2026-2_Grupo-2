@@ -1,5 +1,6 @@
 import fotoGato from '../../assets/cat.png'
 import fotoPerro from '../../assets/perro.png'
+import { textoEdad } from '../../utils/edad.js'
 
 // foto de ejemplo según la especie. La tabla "animales" todavía no guarda fotos
 function fotoDeEjemplo(especie) {
@@ -9,12 +10,7 @@ function fotoDeEjemplo(especie) {
   return null
 }
 
-// la edad se guarda en años enteros, por eso un cachorro de meses tiene edad 0
-function textoEdad(edad) {
-  if (edad === 0) return 'Menos de 1 año'
-  if (edad === 1) return '1 año'
-  return `${edad} años`
-}
+
 
 // Vista de tarjetas: un recuadro por animal con su foto, nombre, especie y edad.
 export default function HistorialTarjetas({ animales, onElegirAnimal, seleccionadoId = null }) {
@@ -52,7 +48,7 @@ export default function HistorialTarjetas({ animales, onElegirAnimal, selecciona
               )}
               <span className="historial-tarjeta__nombre">{animal.nombre_animal}</span>
               <span className="historial-tarjeta__dato">{animal.especie_animal}</span>
-              <span className="historial-tarjeta__dato">{textoEdad(animal.edad)}</span>
+              <span className="historial-tarjeta__dato">{textoEdad(animal.fecha_nacimiento_animal)}</span>
             </button>
           </li>
         )

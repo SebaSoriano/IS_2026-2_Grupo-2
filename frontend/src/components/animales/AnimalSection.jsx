@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getAnimales } from '../../services/api.js'
 import { ESTADOS_ANIMAL, SEXOS_ANIMAL } from '../../data/estados.js'
 import AnimalForm from './AnimalForm.jsx'
+import { textoEdad } from '../../utils/edad.js'
 import AnimalFiltros from './AnimalFiltros.jsx'
 import AnimalCarrusel from './AnimalCarrusel.jsx'
 import HistorialTarjetas from '../historialMedico/HistorialTarjetas.jsx'
@@ -216,7 +217,7 @@ export default function AnimalSection() {
               <tbody>
                 {animales.length === 0 ? (
                   <tr>
-                    <td className="animal-table-empty" colSpan="9">
+                    <td className="animal-table-empty" colSpan="10">
                       {hayFiltros
                         ? 'No hay animales que coincidan con los filtros.'
                         : 'No hay animales registrados.'}
@@ -254,7 +255,7 @@ export default function AnimalSection() {
                       <td>{animal.especie_animal}</td>
                       <td>{SEXOS_ANIMAL[animal.sexo_animal] ?? '—'}</td>
                       <td>{animal.via_ingreso}</td>
-                      <td>{animal.edad}</td>
+                      <td>{textoEdad(animal.fecha_nacimiento_animal)}</td>
                       <td>{animal.peso_animal}</td>
                       <td>
                         {/* la clase cambia el color según el estado (ver AnimalSection.css) */}

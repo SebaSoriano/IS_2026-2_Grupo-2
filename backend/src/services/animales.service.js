@@ -6,6 +6,12 @@ import { CARPETA_FOTOS_ANIMALES } from '../config/uploads.js';
 import { ESTADOS_ABIERTOS, MAXIMO_SOLICITUDES } from '../config/adopciones.js';
 import { historialParaSalud, resumenVacunas } from './saludPublica.service.js';
 
+// Fecha de hoy menos "anios" años (convierte los filtros de edad en fechas)
+function haceAnios(anios) {
+  const fecha = new Date();
+  fecha.setFullYear(fecha.getFullYear() - anios);
+  return fecha;
+}
 
 // Lista de animales (con filtros opcionales)
 export async function getAllAnimales(filtros) {
@@ -45,14 +51,16 @@ export async function getAllAnimales(filtros) {
     where.estado_animal = filtros.estado;
   }
   
-  // Filtro por edad
+  // Filtro por edad: se calcula desde la fecha de nacimiento
   if (filtros.edad_min !== undefined || filtros.edad_max !== undefined) {
-    where.edad = {};
+    where.fecha_nacimiento_animal = {};
+    // "tiene al menos edad_min años" = nació hace edad_min años o antes
     if (filtros.edad_min !== undefined) {
-      where.edad.gte = filtros.edad_min;
+      where.fecha_nacimiento_animal.lte = haceAnios(filtros.edad_min);
     }
+    // "tiene como máximo edad_max años" = nació después de hace (edad_max + 1) años
     if (filtros.edad_max !== undefined) {
-      where.edad.lte = filtros.edad_max;
+      where.fecha_nacimiento_animal.gt = haceAnios(filtros.edad_max + 1);
     }
   }
 
@@ -270,7 +278,7 @@ export async function getAnimalesPublicos() {
       nombre_animal: true,
       especie_animal: true,
       sexo_animal: true,
-      edad: true,
+      fecha_nacimiento_animal: true,
       peso_animal: true,
       foto_animal: true,
       // Galería para el carrusel: solo la ruta de cada foto, en el orden en que se subieron

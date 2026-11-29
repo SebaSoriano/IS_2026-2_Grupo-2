@@ -51,7 +51,7 @@ export const getAnimalParaAdoptar = async (id_animal) => {
       nombre_animal: true,
       especie_animal: true,
       sexo_animal: true,
-      edad: true,
+      fecha_nacimiento_animal: true,
       foto_animal: true,
       estado_animal: true,
     },

@@ -185,6 +185,13 @@ async function main() {
 
 
     console.log('-Creando animales');
+    // Fecha de nacimiento aproximada: hoy menos cierta cantidad de años y meses
+    const fechaHace = (anios, meses = 0) => {
+        const fecha = new Date();
+        fecha.setFullYear(fecha.getFullYear() - anios);
+        fecha.setMonth(fecha.getMonth() - meses);
+        return fecha;
+    };
     // 20 animales de ejemplo entre perros y gatos
         const animales = [
         { nombre_animal: 'Firulais', especie_animal: 'Perro', sexo_animal: 'macho', edad: 4, peso_animal: 18.5, via_ingreso: 'Rescate', observaciones_animal: 'Muy sociable con otros perros' },
@@ -195,7 +202,7 @@ async function main() {
         { nombre_animal: 'Kiara', especie_animal: 'Perro', sexo_animal: 'hembra', edad: 3, peso_animal: 15.1, via_ingreso: 'Traslado' },
         { nombre_animal: 'Maximiliano', especie_animal: 'Perro', sexo_animal: 'macho', edad: 9, peso_animal: 30.2, via_ingreso: 'Entrega voluntaria', observaciones_animal: 'Perro senior, tranquilo' },
         { nombre_animal: 'Pelusa', especie_animal: 'Perro', sexo_animal: 'hembra', edad: 6, peso_animal: 6.4, via_ingreso: 'Rescate' },
-        { nombre_animal: 'Copito', especie_animal: 'Perro', sexo_animal: 'macho', edad: 0, peso_animal: 3.2, via_ingreso: 'Abandono', observaciones_animal: 'Cachorro de unos 4 meses' },
+        { nombre_animal: 'Copito', especie_animal: 'Perro', sexo_animal: 'macho', edad: 0, meses: 4, peso_animal: 3.2, via_ingreso: 'Abandono', observaciones_animal: 'Cachorro de unos 4 meses' },
         { nombre_animal: 'Negrita', especie_animal: 'Perro', sexo_animal: 'hembra', edad: 8, peso_animal: 19.8, via_ingreso: 'Rescate' },
         { nombre_animal: 'Manchas', especie_animal: 'Perro', sexo_animal: 'macho', edad: 3, peso_animal: 24.6, via_ingreso: 'Otro' },
         { nombre_animal: 'Michi', especie_animal: 'Gato', sexo_animal: 'macho', edad: 2, peso_animal: 4.1, via_ingreso: 'Rescate' },
@@ -205,9 +212,9 @@ async function main() {
         { nombre_animal: 'Simba', especie_animal: 'Gato', sexo_animal: 'macho', edad: 3, peso_animal: 4.7, via_ingreso: 'Traslado' },
         { nombre_animal: 'Pantufla', especie_animal: 'Gato', sexo_animal: 'hembra', edad: 10, peso_animal: 4.4, via_ingreso: 'Entrega voluntaria', observaciones_animal: 'Gata senior, muy cariñosa' },
         { nombre_animal: 'Tigre', especie_animal: 'Gato', sexo_animal: 'macho', edad: 5, peso_animal: 5.3, via_ingreso: 'Rescate' },
-        { nombre_animal: 'Oreo', especie_animal: 'Gato', sexo_animal: 'macho', edad: 0, peso_animal: 1.6, via_ingreso: 'Abandono', observaciones_animal: 'Gatito de unos 3 meses' },
+        { nombre_animal: 'Oreo', especie_animal: 'Gato', sexo_animal: 'macho', edad: 0, meses: 3, peso_animal: 1.6, via_ingreso: 'Abandono', observaciones_animal: 'Gatito de unos 3 meses' },
         { nombre_animal: 'Mostaza', especie_animal: 'Gato', sexo_animal: 'hembra', edad: 7, peso_animal: 5.0, via_ingreso: 'Otro' },
-    ];
+    ].map(({ edad, meses, ...animal }) => ({ ...animal, fecha_nacimiento_animal: fechaHace(edad, meses) }));
     // createManyAndReturn (a diferencia de createMany) devuelve los animales creados con su id,
     // que se necesita para asociarles los registros médicos
     const animalesCreados = await prisma.animales.createManyAndReturn({ data: animales });

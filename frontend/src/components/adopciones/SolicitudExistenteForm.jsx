@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Modal from '../../schedule/Modal.jsx'
 import { getAdoptantes, getAnimales, registrarSolicitudExistente } from '../../services/api.js'
 import { SEXOS_ANIMAL } from '../../data/estados.js'
+import { textoEdad } from '../../utils/edad.js'
 // usa los estilos del formulario de donaciones (donation-form, donation-field)
 import '../donaciones/DonationForm.css'
 
@@ -65,7 +66,7 @@ export default function SolicitudExistenteForm({ onClose, onSaved }) {
             <option value="">Selecciona un animal</option>
             {animales.map((animal) => (
               <option value={animal.id_animal} key={animal.id_animal}>
-                {animal.nombre_animal} ({animal.especie_animal}, {SEXOS_ANIMAL[animal.sexo_animal]}, {animal.edad} años)
+                {animal.nombre_animal} ({animal.especie_animal}, {SEXOS_ANIMAL[animal.sexo_animal]}, {textoEdad(animal.fecha_nacimiento_animal)})
               </option>
             ))}
           </select>
