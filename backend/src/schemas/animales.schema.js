@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hoy } from '../utils/fechas.js';
 
 // Estados de un animal (los mismos del enum EstadoAnimal de schema.prisma)
 export const ESTADOS_ANIMAL = ['disponible', 'en_proceso', 'adoptado', 'fallecido'];
@@ -16,8 +17,8 @@ const fechaNacimientoAnimal = z.string()
   .refine((valor) => !Number.isNaN(Date.parse(valor)), { message: 'Debe ser una fecha válida', abort: true })
   .refine((valor) => new Date(valor) <= new Date(), 'La fecha no puede ser futura')
   .refine((valor) => {
-    const hace20Anios = new Date();
-    hace20Anios.setFullYear(hace20Anios.getFullYear() - 20);
+    const hace20Anios = hoy();
+    hace20Anios.setUTCFullYear(hace20Anios.getFullYear() - 20);
     return new Date(valor) >= hace20Anios;
   }, 'La fecha no puede ser de hace más de 20 años')
   .transform((valor) => new Date(valor));
