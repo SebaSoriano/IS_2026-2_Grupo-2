@@ -168,7 +168,10 @@ export async function createConsumoDiario({ insumos }, rut_usuario) {
         descripcion: `Consumo diario #${registro.id_consumo_diario}`,
       })
 
-      if (!isLowStock(insumo.cantidad) && isLowStock(actualizado.cantidad)) {
+      if (
+        !isLowStock(insumo.cantidad, insumo.unidad_medida)
+        && isLowStock(actualizado.cantidad, actualizado.unidad_medida)
+      ) {
         insumosConStockBajo.push(actualizado)
       }
     }

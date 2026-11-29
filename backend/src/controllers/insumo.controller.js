@@ -8,6 +8,7 @@ import {
   updateInsumo as updateInsumoRecord,
 } from '../services/insumo.service.js';
 import { isLowStock, sendLowStockNotification } from '../services/email.service.js';
+import { HttpError } from '../middlewares/error.middleware.js';
 
 async function notifyLowStock(insumo) {
   try {
@@ -82,11 +83,17 @@ export async function updateInsumo(req, res) {
     if (!previousInsumo) return res.status(404).json({ error: 'Insumo no encontrado' });
 
     const insumo = await updateInsumoRecord(id, req.body);
-    if (!isLowStock(previousInsumo.cantidad) && isLowStock(insumo.cantidad)) {
+    if (
+      !isLowStock(previousInsumo.cantidad, previousInsumo.unidad_medida)
+      && isLowStock(insumo.cantidad, insumo.unidad_medida)
+    ) {
       await notifyLowStock(insumo);
     }
     return res.json(insumo);
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message });
+    }
     return handleDatabaseError(error, res);
   }
 }
@@ -99,7 +106,10 @@ export async function terminarEnvase(req, res) {
 
   const insumo = await terminarEnvaseRecord(id, req.usuario.rut);
   // mismo aviso por correo que al editar: solo si con este envase PASÓ a stock bajo
-  if (!isLowStock(insumo.cantidad + 1) && isLowStock(insumo.cantidad)) {
+  if (
+    !isLowStock(insumo.cantidad + 1, insumo.unidad_medida)
+    && isLowStock(insumo.cantidad, insumo.unidad_medida)
+  ) {
     await notifyLowStock(insumo);
   }
   return res.json(insumo);

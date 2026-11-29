@@ -16,6 +16,7 @@ function fechaYHora(valor) {
 
 // nombre que se ve en la columna Tipo para cada valor del enum TipoMovimiento de la base de datos
 const nombreTipo = { salida: 'Salida', devolucion: 'Devolución' }
+const REGISTROS_POR_PAGINA = 15
 
 // Tabla de movimientos del inventario. Los movimientos se crean desde los registros
 // que descuentan stock, por eso aquí no hay botones para agregarlos, modificarlos ni borrarlos.
@@ -23,6 +24,7 @@ export default function InventoryMovimientos() {
   const [movimientos, setMovimientos] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [error, setError] = useState('')
+  const [pagina, setPagina] = useState(1)
 
   // se piden los movimientos una vez, cuando aparece la sección de Inventario
   useEffect(() => {
@@ -45,6 +47,11 @@ export default function InventoryMovimientos() {
       </p>
     )
   }
+
+  const totalPaginas = Math.max(1, Math.ceil(movimientos.length / REGISTROS_POR_PAGINA))
+  const paginaSegura = Math.min(pagina, totalPaginas)
+  const inicio = (paginaSegura - 1) * REGISTROS_POR_PAGINA
+  const movimientosPagina = movimientos.slice(inicio, inicio + REGISTROS_POR_PAGINA)
 
   return (
     <div className="inventory-movimientos">
@@ -70,7 +77,7 @@ export default function InventoryMovimientos() {
                 </td>
               </tr>
             ) : (
-              movimientos.map((movimiento) => (
+              movimientosPagina.map((movimiento) => (
                 <tr key={movimiento.id_movimiento}>
                   <td>{fechaYHora(movimiento.fecha)}</td>
                   <td>
@@ -93,6 +100,25 @@ export default function InventoryMovimientos() {
           </tbody>
         </table>
       </div>
+      {totalPaginas > 1 && (
+        <nav className="inventory-paginacion" aria-label="Páginas de movimientos">
+          <button
+            type="button"
+            onClick={() => setPagina(paginaSegura - 1)}
+            disabled={paginaSegura === 1}
+          >
+            Anterior
+          </button>
+          <span>Página {paginaSegura} de {totalPaginas}</span>
+          <button
+            type="button"
+            onClick={() => setPagina(paginaSegura + 1)}
+            disabled={paginaSegura === totalPaginas}
+          >
+            Siguiente
+          </button>
+        </nav>
+      )}
     </div>
   )
 }

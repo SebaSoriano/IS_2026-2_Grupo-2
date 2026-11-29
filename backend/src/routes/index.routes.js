@@ -9,6 +9,7 @@ import donacionesRoutes from './donaciones.routes.js';
 import cuentasTransfRoutes from './cuentasTransf.routes.js';
 import historialRoutes from './historial.routes.js';
 import procedimientosRoutes from './procedimientos.routes.js';
+import marcasRoutes from './marcas.routes.js';
 import usuariosRoutes from './usuario.routes.js';
 import animalesPublicosRoutes from './animalesPublicos.routes.js';
 import postulacionesRoutes from './postulaciones.routes.js';
@@ -61,6 +62,8 @@ router.use('/asistencias', conSesion, asistenciasRoutes);
 router.use('/historial', conSesion, historialRoutes);
 // catálogo de procedimientos médicos que sugiere el formulario del historial
 router.use('/procedimientos', conSesion, procedimientosRoutes);
+// catálogo de marcas que sugiere el formulario de inventario
+router.use('/marcas', conSesion, marcasRoutes);
 // en usuarios, además, modificar y eliminar es solo del Admin (ver usuario.routes.js)
 router.use('/usuarios', conSesion, usuariosRoutes);
 router.use('/cuentas-transferencia', cuentasTransfRoutes);

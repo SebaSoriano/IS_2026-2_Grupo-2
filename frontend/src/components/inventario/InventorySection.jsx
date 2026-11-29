@@ -92,7 +92,7 @@ export default function InventorySection({
     setSuccessMessage('El insumo se registró correctamente.')
   }
 
-  const updateInsumo = (insumoActualizado) => {
+  const updateInsumo = (insumoActualizado, resultado = {}) => {
     setInsumos((currentInsumos) =>
       currentInsumos.map((insumo) =>
         insumo.id === insumoActualizado.id ? insumoActualizado : insumo,
@@ -100,7 +100,11 @@ export default function InventorySection({
     )
     setStatus('success')
     setError('')
-    setSuccessMessage('El insumo se modificó correctamente.')
+    setSuccessMessage(
+      resultado.stockSumado
+        ? `Se sumaron ${resultado.cantidad} ${insumoActualizado.unidad_medida} al lote #${insumoActualizado.id}.`
+        : 'El insumo se modificó correctamente.',
+    )
   }
 
   const consumoDiarioGuardado = () => {
@@ -293,6 +297,7 @@ export default function InventorySection({
           }
           isOpen
           insumo={isEditingModalOpen ? selectedInsumo : null}
+          insumos={insumos}
           onClose={isEditingModalOpen ? onCloseEditModal : onCloseCreateModal}
           onCreated={addCreatedInsumo}
           onUpdated={updateInsumo}

@@ -325,7 +325,10 @@ const ajustarInventario = async (tx, anteriores, nuevos) => {
       movimientos.push({ id_insumo, tipo: 'salida', cantidad: diferencia });
       // Solo se avisa cuando el insumo PASA a stock bajo con este descuento
       // (antes tenía más del límite y ahora quedó en el límite o por debajo).
-      if (!isLowStock(insumo.cantidad + diferencia) && isLowStock(insumo.cantidad)) {
+      if (
+        !isLowStock(insumo.cantidad + diferencia, insumo.unidad_medida)
+        && isLowStock(insumo.cantidad, insumo.unidad_medida)
+      ) {
         insumosConStockBajo.push(insumo);
       }
     } else if (diferencia < 0) {

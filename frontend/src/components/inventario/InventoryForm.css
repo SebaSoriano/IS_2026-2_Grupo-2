@@ -68,6 +68,123 @@
   font-weight: 400;
 }
 
+.inventory-lot-match {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #9bd6d3;
+  border-radius: 10px;
+  background: #f2fbfb;
+}
+
+.inventory-lot-match__legend {
+  padding: 0 6px;
+  color: #10494b;
+  font-weight: 700;
+}
+
+.inventory-lot-match__intro {
+  margin: 0;
+  color: #315052;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.inventory-lot-match__options {
+  display: grid;
+  gap: 8px;
+}
+
+.inventory-lot-match__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid #c3eeee;
+  border-radius: 7px;
+  background: #fff;
+  color: #315052;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.inventory-lot-match__option:hover {
+  border-color: #54aaa5;
+}
+
+.inventory-lot-match__option.is-selected {
+  border-color: #16877d;
+  background: #e6f7f5;
+  box-shadow: inset 0 0 0 1px #16877d;
+}
+
+.inventory-lot-match__option input {
+  flex: none;
+  width: auto;
+  margin: 3px 0 0;
+  accent-color: #087c70;
+}
+
+.inventory-lot-match__content {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inventory-lot-match__content strong {
+  color: #10494b;
+}
+
+.inventory-lot-match__content small {
+  color: #527071;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.inventory-lot-match__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inventory-lot-match__quantity {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #dff5ec;
+  color: #064c3e;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.inventory-form-add-brand {
+  flex: none;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 5px;
+  color: #315052;
+  background: #c3eeee;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.inventory-form-add-brand:hover:not(:disabled),
+.inventory-form-add-brand:focus-visible {
+  color: #064c3e;
+  background: #19efa0;
+}
+
+.inventory-form-add-brand:disabled {
+  color: #788b8b;
+  background: #e1e8e8;
+  cursor: not-allowed;
+}
+
 .inventory-form-error {
   margin: 0;
   color: #a32121;

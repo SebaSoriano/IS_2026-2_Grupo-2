@@ -10,6 +10,20 @@ const usuarioPublico = {
   select: { rut_usuario: true, nombre_usuario: true, correo: true },
 };
 
+const normalizarTexto = (valor) =>
+  String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+const claveLote = (insumo) => JSON.stringify([
+  normalizarTexto(insumo.tipo_insumo),
+  normalizarTexto(insumo.marca),
+  insumo.unidad_medida ?? 'unidad',
+  insumo.tipo_control ?? 'contable',
+  normalizarTexto(insumo.descripcion),
+  insumo.fecha_vencimiento
+    ? new Date(insumo.fecha_vencimiento).toISOString().slice(0, 10)
+    : '',
+]);
+
 //obtener todos los insumos incluyendo el usuario que registro el insumo
 export async function getAllInsumos() {
   return prisma.insumo.findMany({
@@ -63,7 +77,58 @@ export async function createInsumo(data, rut_usuario) {
 // En los demás casos el estado no cambia: un frasco abierto sigue abierto aunque lleguen más.
 export async function updateInsumo(id, data) {
   // El usuario que registró el insumo no se puede cambiar al modificar el registro.
-  const { rut_usuario: _rutUsuario, ...datosInsumo } = data;
+  const { rut_usuario: _rutUsuario, sumar_stock, ...datosInsumo } = data;
+
+  if (sumar_stock === true) {
+    return prisma.$transaction(async (tx) => {
+      const anterior = await tx.insumo.findUnique({ where: { id } });
+      if (!anterior) throw new HttpError(404, 'Insumo no encontrado');
+      if (anterior.id_donacion !== null) {
+        throw new HttpError(409, 'No se puede sumar stock a un lote asociado a una donación');
+      }
+      if (anterior.tipo_control !== 'contable') {
+        throw new HttpError(409, 'Solo se puede sumar stock a insumos controlados por cantidad');
+      }
+      if (claveLote(anterior) !== claveLote({ ...datosInsumo, tipo_control: 'contable' })) {
+        throw new HttpError(409, 'Los datos del lote cambiaron; vuelve a seleccionar la coincidencia');
+      }
+
+      const cantidad = datosInsumo.cantidad;
+      const maximo = anterior.unidad_medida === 'g' ? 99_999 : 99;
+      if (anterior.cantidad + cantidad > maximo) {
+        throw new HttpError(
+          400,
+          `La cantidad total superaría el máximo permitido (${maximo} ${anterior.unidad_medida})`,
+        );
+      }
+
+      const { count } = await tx.insumo.updateMany({
+        where: {
+          id,
+          id_donacion: null,
+          tipo_control: 'contable',
+          tipo_insumo: anterior.tipo_insumo,
+          marca: anterior.marca,
+          unidad_medida: anterior.unidad_medida,
+          descripcion: anterior.descripcion,
+          fecha_vencimiento: anterior.fecha_vencimiento,
+          cantidad: { lte: maximo - cantidad },
+        },
+        data: { cantidad: { increment: cantidad } },
+      });
+
+      if (count === 0) {
+        throw new HttpError(409, 'El lote cambió mientras se actualizaba; vuelve a intentarlo');
+      }
+
+      const actualizado = await tx.insumo.findUnique({
+        where: { id },
+        include: { usuario: usuarioPublico },
+      });
+      if (!actualizado) throw new HttpError(404, 'Insumo no encontrado');
+      return actualizado;
+    });
+  }
 
   if (datosInsumo.cantidad !== undefined) {
     const anterior = await prisma.insumo.findUnique({ where: { id } });

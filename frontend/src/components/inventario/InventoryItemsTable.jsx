@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { textoEstadoEnvase } from '../../utils/insumos.js'
 
 function formatDate(value) {
@@ -23,7 +23,7 @@ function isExpired(insumo) {
     String(today.getDate()).padStart(2, '0'),
   ].join('-')
 
-  return expirationDate.toISOString().slice(0, 10) < todayDateString
+  return expirationDate.toISOString().slice(0, 10) <= todayDateString
 }
 
 function getInsumoSortValue(insumo, key) {
@@ -74,6 +74,8 @@ function SortableHeader({ activeSort, label, onSort, sortKey }) {
   )
 }
 
+const REGISTROS_POR_PAGINA = 15
+
 export default function InventoryItemsTable({
   insumos,
   selectedIds,
@@ -84,6 +86,7 @@ export default function InventoryItemsTable({
 }) {
   const [sort, setSort] = useState({ key: 'id', direction: 'ascending' })
   const [search, setSearch] = useState('')
+  const [pagina, setPagina] = useState(1)
   const normalizedQuery = normalizeSearchValue(search.trim())
 
   const filteredInsumos = insumos.filter((insumo) => {
@@ -129,6 +132,7 @@ export default function InventoryItemsTable({
   })
 
   const sortBy = (key) => {
+    setPagina(1)
     setSort((currentSort) => ({
       key,
       direction:
@@ -138,6 +142,14 @@ export default function InventoryItemsTable({
     }))
   }
 
+  const totalPaginas = Math.max(1, Math.ceil(sortedInsumos.length / REGISTROS_POR_PAGINA))
+  const inicio = (pagina - 1) * REGISTROS_POR_PAGINA
+  const insumosPagina = sortedInsumos.slice(inicio, inicio + REGISTROS_POR_PAGINA)
+
+  useEffect(() => {
+    if (pagina > totalPaginas) setPagina(totalPaginas)
+  }, [pagina, totalPaginas])
+
   return (
     <>
       <label className="inventory-search">
@@ -145,7 +157,10 @@ export default function InventoryItemsTable({
         <input
           type="search"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            setPagina(1)
+          }}
           placeholder="Buscar por nombre, descripción, fecha..."
         />
       </label>
@@ -216,7 +231,7 @@ export default function InventoryItemsTable({
                 </td>
               </tr>
             ) : (
-              sortedInsumos.map((insumo) => (
+              insumosPagina.map((insumo) => (
                 <tr
                   className={isExpired(insumo) ? 'inventory-row--expired' : ''}
                   key={insumo.id}
@@ -270,6 +285,25 @@ export default function InventoryItemsTable({
           </tbody>
         </table>
       </div>
+      {totalPaginas > 1 && (
+        <nav className="inventory-paginacion" aria-label="Páginas de insumos">
+          <button
+            type="button"
+            onClick={() => setPagina((actual) => actual - 1)}
+            disabled={pagina === 1}
+          >
+            Anterior
+          </button>
+          <span>Página {pagina} de {totalPaginas}</span>
+          <button
+            type="button"
+            onClick={() => setPagina((actual) => actual + 1)}
+            disabled={pagina === totalPaginas}
+          >
+            Siguiente
+          </button>
+        </nav>
+      )}
     </>
   )
 }

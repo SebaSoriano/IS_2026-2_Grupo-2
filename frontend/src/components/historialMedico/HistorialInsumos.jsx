@@ -4,10 +4,10 @@ import { cantidadConUnidad, nombreInsumo, textoEstadoEnvase } from '../../utils/
 import { hoyIso } from '../../utils/fechas.js'
 import './HistorialInsumos.css'
 
-// un insumo está vencido si su fecha de vencimiento (AAAA-MM-DD) es anterior a hoy.
+// un insumo está vencido si su fecha de vencimiento (AAAA-MM-DD) es hoy o anterior.
 // Comparar textos AAAA-MM-DD funciona porque el año va primero, después el mes y después el día.
 function estaVencido(insumo) {
-  return insumo.fecha_vencimiento != null && insumo.fecha_vencimiento.slice(0, 10) < hoyIso()
+  return insumo.fecha_vencimiento != null && insumo.fecha_vencimiento.slice(0, 10) <= hoyIso()
 }
 
 // ordena el inventario por tipo y después por nombre, para que la lista sea fácil de recorrer.

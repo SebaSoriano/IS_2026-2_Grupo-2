@@ -142,6 +142,12 @@ model procedimiento {
   nombre           String @unique @db.VarChar(100)
 }
 
+// Catálogo de marcas que sugiere el formulario de inventario.
+model marca {
+  id_marca Int    @id @default(autoincrement())
+  nombre   String @unique @db.VarChar(100)
+}
+
 // Relacion N:N entre historial_medico e Insumo
 model historial_insumo {
   id_historial     Int
