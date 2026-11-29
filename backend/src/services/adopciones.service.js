@@ -86,12 +86,9 @@ async function crearSolicitud(datos, estado) {
 
     const adoptante = await tx.adoptante.create({ data: datosAdoptante });
 
-    const solicitud = await tx.solicitudes_adopcion.create({
-      data: { estado, id_animal, id_adoptante: adoptante.id_adoptante },
-      include: datosSolicitud,
-    });
-
-    // Si se ingresó a mano, el animal queda asignado: pasa a "en proceso"
+    // Si se ingresó a mano, el animal queda asignado: pasa a "en proceso".
+    // Se cambia ANTES de crear la solicitud, porque la solicitud se devuelve con los datos del animal
+    // (include: datosSolicitud) y así la respuesta ya muestra el estado nuevo y no el antiguo.
     if (estado === 'en_proceso') {
       await tx.animales.update({
         where: { id_animal },
@@ -99,7 +96,10 @@ async function crearSolicitud(datos, estado) {
       });
     }
 
-    return solicitud;
+    return tx.solicitudes_adopcion.create({
+      data: { estado, id_animal, id_adoptante: adoptante.id_adoptante },
+      include: datosSolicitud,
+    });
   });
 }
 
