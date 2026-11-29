@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { formatearFecha } from '../../utils/fechas.js'
 import { cantidadConUnidad, nombreInsumo } from '../../utils/insumos.js'
+import TextoExpandible from './TextoExpandible.jsx'
 // formatearFecha muestra las fechas en formato chileno DD-MM-AAAA (ver utils/fechas.js)
 
 // Texto de la columna Insumos: cada insumo usado con su cantidad, separados por coma.
@@ -58,6 +60,19 @@ export default function HistorialTabla({
   // si no, pasa a ser la seleccionada. Es lo mismo que hace la tabla de Animales.
   const alternarSeleccion = (id) => onSeleccionar(id === seleccionadoId ? null : id)
 
+  // el id de las filas que tienen sus textos abiertos con "Ver más" se guarda aquí, por fila.
+  const [filasExpandidas, setFilasExpandidas] = useState(new Set())
+
+  // Abre la fila si estaba cerrada y la cierra si estaba abierta.
+  function alternarFila(id) {
+    setFilasExpandidas((actuales) => {
+      const nuevas = new Set(actuales)
+      if (nuevas.has(id)) nuevas.delete(id)
+      else nuevas.add(id)
+      return nuevas
+    })
+  }
+
   return (
     // el encabezado, con el título a la izquierda y la paginación a la derecha
     <div className="historial-tabla-bloque">
@@ -92,22 +107,42 @@ export default function HistorialTabla({
 
       <div className="historial-tabla-bloque__scroll">
         <table className="historial-tabla" aria-labelledby="historial-tabla-titulo">
+          {/* colgroup define el ancho de cada columna (ver .historial-tabla__col-... en
+              HistorialSection.css). Junto con table-layout: fixed, el ancho ya no depende del
+              texto de la página actual, así que la tabla no cambia de tamaño al ordenar o al
+              cambiar de página. Hay un col por cada columna, en el mismo orden que los th */}
+          <colgroup>
+            <col className="historial-tabla__col-seleccionar" />
+            <col className="historial-tabla__col-nombre" />
+            <col className="historial-tabla__col-especie" />
+            <col className="historial-tabla__col-tratamiento" />
+            <col className="historial-tabla__col-fecha" />
+            <col className="historial-tabla__col-veterinario" />
+            <col className="historial-tabla__col-insumos" />
+            <col className="historial-tabla__col-observaciones" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col">Seleccionar</th>
-              {/* Nombre, tratamiento y veterinario se ordenan de la A a la Z, la fecha
-                  de la más antigua a la más reciente, e Insumos por cuántos se usaron */}
+              {/* el título "Seleccionar" ocupaba mucho ancho para una casilla, así que se oculta
+                  a la vista (como en Inventario) pero los lectores de pantalla lo siguen leyendo */}
+              <th scope="col">
+                <span className="visually-hidden">Seleccionar</span>
+              </th>
+              {/* Las columnas de texto se ordenan de la A a la Z, la fecha de la más antigua
+                  a la más reciente, e Insumos por cuántos se usaron */}
               <EncabezadoOrdenable columna="animal" texto="Nombre" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="especie" texto="Especie" orden={orden} onOrdenar={onOrdenar} />
               <EncabezadoOrdenable columna="tratamiento" texto="Tipo de tratamiento" orden={orden} onOrdenar={onOrdenar} />
               <EncabezadoOrdenable columna="fecha" texto="Fecha" orden={orden} onOrdenar={onOrdenar} />
               <EncabezadoOrdenable columna="veterinario" texto="Veterinario" orden={orden} onOrdenar={onOrdenar} />
               <EncabezadoOrdenable columna="insumos" texto="Insumos" orden={orden} onOrdenar={onOrdenar} />
+              <EncabezadoOrdenable columna="observaciones" texto="Observaciones" orden={orden} onOrdenar={onOrdenar} />
             </tr>
           </thead>
           <tbody>
             {registros.length === 0 ? (
               <tr>
-                <td className="historial-tabla__vacia" colSpan="6">
+                <td className="historial-tabla__vacia" colSpan="8">
                   No hay registros médicos que coincidan con la búsqueda.
                 </td>
               </tr>
@@ -131,12 +166,34 @@ export default function HistorialTabla({
                   </td>
                   {/* El nombre viene del animal relacionado (animales.nombre_animal) */}
                   <td>{registro.animal.nombre_animal}</td>
+                  {/* la especie también viene del animal relacionado (Perro o Gato) */}
+                  <td>{registro.animal.especie_animal}</td>
                   <td>{registro.tratamiento}</td>
                   <td className="historial-tabla__fecha">
                     {formatearFecha(registro.fecha_tratamiento)}
                   </td>
                   <td>{registro.veterinario}</td>
-                  <td>{textoInsumos(registro.insumos)}</td>
+                  {/* Insumos y observaciones pueden ser largos: se muestran los primeros
+                      50 caracteres y el botón "Ver más" abre el texto completo.
+                      Los dos reciben el mismo "expandido", así que se abren y se cierran juntos */}
+                  <td>
+                    <TextoExpandible
+                      texto={textoInsumos(registro.insumos)}
+                      expandido={filasExpandidas.has(registro.id_historial)}
+                      onAlternar={() => alternarFila(registro.id_historial)}
+                    />
+                  </td>
+                  <td>
+                    {registro.observaciones ? (
+                      <TextoExpandible
+                        texto={registro.observaciones}
+                        expandido={filasExpandidas.has(registro.id_historial)}
+                        onAlternar={() => alternarFila(registro.id_historial)}
+                      />
+                    ) : (
+                      '—'
+                    )}
+                  </td>
                 </tr>
               ))
             )}

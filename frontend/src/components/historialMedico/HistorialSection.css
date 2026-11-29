@@ -223,9 +223,47 @@
 
 .historial-tabla {
   width: 100%;
+  /* min-width: en pantallas angostas la tabla no se aprieta más que esto; aparece la barra
+     para deslizarla de lado (.historial-tabla-bloque__scroll) */
+  min-width: 980px;
   border-collapse: collapse;
   color: #173d3e;
   text-align: left;
+  /* fixed: el ancho de cada columna lo deciden los col del colgroup (abajo) y no el texto
+     de las filas. Así la tabla no cambia de tamaño al ordenar o al cambiar de página */
+  table-layout: fixed;
+}
+
+/* Ancho de cada columna. Las angostas (casilla, nombre, especie y fecha) tienen un ancho
+   fijo en px; tratamiento, veterinario y observaciones un porcentaje de la tabla. Insumos no
+   tiene ancho: con table-layout fixed, se queda con TODO el espacio que sobra, por eso es
+   la columna más ancha y la que crece cuando la pantalla es más grande */
+.historial-tabla__col-seleccionar {
+  width: 48px;
+}
+
+.historial-tabla__col-nombre {
+  width: 120px;
+}
+
+.historial-tabla__col-especie {
+  width: 100px;
+}
+
+.historial-tabla__col-fecha {
+  width: 110px;
+}
+
+.historial-tabla__col-tratamiento {
+  width: 16%;
+}
+
+.historial-tabla__col-veterinario {
+  width: 13%;
+}
+
+.historial-tabla__col-observaciones {
+  width: 18%;
 }
 
 .historial-tabla caption {
@@ -244,7 +282,26 @@
 
 .historial-tabla th {
   background: #c3eeee;
+}
+
+/* overflow-wrap: una palabra muy larga (sin espacios) se parte en vez de salirse de su columna */
+.historial-tabla td {
+  overflow-wrap: anywhere;
+}
+
+/* botón "Ver más" / "Ver menos" de TextoExpandible.jsx: parece un enlace, para no
+   competir con los botones de la página */
+.historial-texto-expandible__boton {
+  padding: 0;
+  border: 0;
+  color: #064c3e;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 /* Encabezados que ordenan la tabla: mismo diseño que .inventory-sort-button
