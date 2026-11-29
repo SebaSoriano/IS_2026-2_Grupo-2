@@ -74,6 +74,7 @@
 }
 
 .adoptar__campo input,
+.adoptar__campo select,
 .adoptar__campo textarea {
   box-sizing: border-box;
   width: 100%;
@@ -81,6 +82,7 @@
   border: 1px solid #9bd6d3;
   border-radius: 5px;
   color: #173d3e;
+  background: #fff;
   font: inherit;
   font-weight: 400;
 }
