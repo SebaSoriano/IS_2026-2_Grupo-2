@@ -3,6 +3,7 @@ import prisma from '../config/prisma.js';
 import { usuarioPublico } from './usuario.select.js';
 import bcrypt from 'bcryptjs';
 import { HttpError } from '../middlewares/error.middleware.js';
+import { ROLES } from '../config/roles.js';
 
 // service para listar todos los usuarios, ordenados por nombre para mostrarlos en el selector de turnos
 export const listarUsuarios = () => {
