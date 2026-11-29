@@ -223,12 +223,15 @@
 
 .historial-tabla {
   width: 100%;
-  /* min-width: en pantallas angostas la tabla no se aprieta más que esto; aparece la barra
-     para deslizarla de lado (.historial-tabla-bloque__scroll) */
-  min-width: 980px;
   border-collapse: collapse;
   color: #173d3e;
   text-align: left;
+}
+
+.historial-tabla--registros {
+  /* min-width: en pantallas angostas la tabla no se aprieta más que esto; aparece la barra
+     para deslizarla de lado (.historial-tabla-bloque__scroll) */
+  min-width: 980px;
   /* fixed: el ancho de cada columna lo deciden los col del colgroup (abajo) y no el texto
      de las filas. Así la tabla no cambia de tamaño al ordenar o al cambiar de página */
   table-layout: fixed;
@@ -282,10 +285,17 @@
 
 .historial-tabla th {
   background: #c3eeee;
+  white-space: nowrap;
+}
+
+/* en la tabla de registros los encabezados sí pueden ocupar dos líneas,
+   porque con anchos fijos "Tipo de tratamiento" no cabe en una */
+.historial-tabla--registros th {
+  white-space: normal;
 }
 
 /* overflow-wrap: una palabra muy larga (sin espacios) se parte en vez de salirse de su columna */
-.historial-tabla td {
+.historial-tabla--registros td {
   overflow-wrap: anywhere;
 }
 
