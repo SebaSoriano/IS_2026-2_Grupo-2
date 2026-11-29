@@ -68,12 +68,16 @@ export default function Autocompletar({
   error = '',
   extra = null,
   label,
+  // Cuántas sugerencias se muestran como máximo. Por defecto 8; quien necesite ver
+  // más pasa maximo={Infinity} y lo demás se ve con scroll.
   maximo = 8,
 }) {
   const [abierta, setAbierta] = useState(false)
   // Posición de la opción marcada con las flechas (-1 = ninguna)
   const [activa, setActiva] = useState(-1)
   const inputRef = useRef(null)
+  // Referencia a la lista (<ul>), para poder mover su scroll desde el código
+  const listaRef = useRef(null)
   // useId crea un id único, así se pueden usar varios Autocompletar en la misma página
   // sin que sus listas se confundan
   const idLista = useId()
@@ -84,6 +88,11 @@ export default function Autocompletar({
   useEffect(() => {
     inputRef.current?.setCustomValidity(error)
   }, [error])
+
+  useEffect(() => {
+    const opcionMarcada = listaRef.current?.children[activa]
+    opcionMarcada?.scrollIntoView({ block: 'nearest' })
+  }, [activa, abierta])
 
   function escribir(event) {
     onCambiarTexto(event.target.value)
@@ -152,7 +161,7 @@ export default function Autocompletar({
       </span>
 
       {abierta && sugerencias.length > 0 && (
-        <ul className="autocompletar__lista" id={idLista} role="listbox">
+        <ul className="autocompletar__lista" id={idLista} role="listbox" ref={listaRef}>
           {sugerencias.map((opcion, posicion) => (
             // onMouseDown + preventDefault: el click en la lista no le quita el foco al campo,
             // si no, el onBlur cerraría la lista antes de que el click alcance a elegir la opción
