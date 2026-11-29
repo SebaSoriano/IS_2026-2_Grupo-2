@@ -275,7 +275,7 @@ const actualizarEnvasesTerminados = async (tx, anteriores, nuevos) => {
       },
     });
     movimientos.push({ id_insumo, tipo: 'salida', cantidad: 1, detalle: 'Envase terminado' });
-    if (!isLowStock(insumo.cantidad) && isLowStock(quedan)) {
+    if (!isLowStock(insumo.cantidad, insumo.unidad_medida) && isLowStock(quedan, insumo.unidad_medida)) {
       insumosConStockBajo.push({ ...insumo, cantidad: quedan });
     }
   }
