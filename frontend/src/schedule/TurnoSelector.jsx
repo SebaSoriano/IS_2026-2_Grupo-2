@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 // quita tildes y mayusculas para que "maximiliano" encuentre a "Maximiliano" y "miercoles" a "Miércoles"
 const normalizar = (texto) =>
-  texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const describirHoras = (turno) =>
   turno.hora_fin ? `${turno.hora_inicio} a ${turno.hora_fin}` : `${turno.hora_inicio} (sin hora de ida)`
