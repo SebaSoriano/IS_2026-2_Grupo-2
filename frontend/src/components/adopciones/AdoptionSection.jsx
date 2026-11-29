@@ -126,6 +126,8 @@ export default function AdoptionSection() {
     setSeleccionadoId(null)
   }
 
+  // Igual que en Historial Médico: al cambiar de página se quita la selección,
+  // porque la fila seleccionada ya no se ve
   function cambiarPagina(nuevaPagina) {
     setPagina(nuevaPagina)
     setSeleccionadoId(null)
