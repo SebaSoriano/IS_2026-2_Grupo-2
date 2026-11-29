@@ -106,7 +106,7 @@ export default function HistorialTabla({
       </div>
 
       <div className="historial-tabla-bloque__scroll">
-        <table className="historial-tabla" aria-labelledby="historial-tabla-titulo">
+        <table className="historial-tabla historial-tabla--registros" aria-labelledby="historial-tabla-titulo">
           {/* colgroup define el ancho de cada columna (ver .historial-tabla__col-... en
               HistorialSection.css). Junto con table-layout: fixed, el ancho ya no depende del
               texto de la página actual, así que la tabla no cambia de tamaño al ordenar o al
