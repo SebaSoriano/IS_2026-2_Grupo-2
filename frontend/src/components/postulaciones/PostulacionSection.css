@@ -1,30 +1,29 @@
-/* Pestaña Postulaciones: el mismo diseño que Adopción
-   (botones a la izquierda, tabla a la derecha). La tabla usa las clases de AdoptionSection.css */
+/* Pestaña Postulaciones: no tiene botones a la izquierda, así que la tabla usa todo el ancho.
+   La barra de vistas, la tabla y el detalle usan las clases de Donaciones (DonationSection.css)
+   y de Inventario (inventory-table...) */
 .section-area--postulaciones:not([hidden]) {
-  display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
   box-sizing: border-box;
   padding: 30px 16px;
 }
 
-.section-area--postulaciones .area-actions {
-  padding: 0;
+/* Colores de cada estado (se suman a la clase donation-badge) */
+.postulacion-badge--pendiente { background: #fff1c9; color: #7a5300; }
+.postulacion-badge--entrevista_agendada { background: #d6e8ff; color: #1d4f91; }
+.postulacion-badge--aceptada { background: #d4f1de; color: #176b3a; }
+.postulacion-badge--rechazada { background: #fbd9d5; color: #8a1f14; }
+
+/* Mensaje de éxito o error arriba de la tabla */
+.postulacion-mensaje {
+  margin: 0 0 12px;
+  font-weight: 700;
 }
 
-.area-actions--postulaciones .area-action {
-  width: 164px;
-}
+.postulacion-mensaje--exito { color: #176b3a; }
+.postulacion-mensaje--error { color: #a32121; }
 
-/* Botón de la vista activa ("En revisión" o "Historial") */
-.area-actions--postulaciones .area-action.is-active {
-  color: #064c3e;
-  background: #19efa0;
-}
-
-@media (max-width: 760px) {
-  .section-area--postulaciones:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* La motivación respeta los saltos de línea que escribió el postulante */
+.postulacion-motivacion {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
