@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { getAnimales } from '../../services/api.js'
+import Autocompletar from '../Autocompletar.jsx'
 import { VIAS_DE_INGRESO } from '../../data/viasIngreso.js'
 import { ESTADOS_ANIMAL } from '../../data/estados.js'
 
@@ -16,6 +18,35 @@ const filtrosVacios = {
 // Guarda lo que se escribe en sus propios campos y solo avisa a AnimalSection al apretar "Buscar".
 export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
   const [filtros, setFiltros] = useState(filtrosVacios)
+
+    // Todos los animales (sin filtros), solo para sugerir nombres y especies mientras se escribe
+  const [todosLosAnimales, setTodosLosAnimales] = useState([])
+  useEffect(() => {
+    // "activo" evita guardar la lista si el componente ya se cerró antes de que llegue la respuesta
+    let activo = true
+    getAnimales()
+      .then((lista) => activo && setTodosLosAnimales(lista))
+      .catch(() => {}) // sin la lista, los campos se pueden escribir igual, solo que sin sugerencias
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  // Opciones con la forma que espera Autocompletar: { valor, texto, detalle }
+  // valor = id del animal (debe ser único), texto = nombre, detalle = especie (en gris a la derecha)
+  const opcionesNombres = todosLosAnimales.map((animal) => ({
+    valor: animal.id_animal,
+    texto: animal.nombre_animal,
+    detalle: animal.especie_animal,
+  }))
+  // Especies sin repetir: new Set descarta los duplicados y [... ] lo vuelve a convertir en arreglo
+  const especies = [...new Set(['Perro', 'Gato', ...todosLosAnimales.map((animal) => animal.especie_animal)])]
+  const opcionesEspecies = especies.map((especie) => ({ valor: especie, texto: especie }))
+
+  // Cambia un solo campo sin tocar los demás (lo usan los Autocompletar)
+  function cambiarValor(campo, valor) {
+    setFiltros({ ...filtros, [campo]: valor })
+  }
 
   function cambiarCampo(event) {
     setFiltros({ ...filtros, [event.target.name]: event.target.value })
@@ -42,11 +73,12 @@ export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
     >
       <label className="historial-filtros__campo">
         Nombre
-        <input
+        <Autocompletar
           name="nombre"
-          type="search"
-          value={filtros.nombre}
-          onChange={cambiarCampo}
+          opciones={opcionesNombres}
+          texto={filtros.nombre}
+          onCambiarTexto={(texto) => cambiarValor('nombre', texto)}
+          onElegir={(opcion) => cambiarValor('nombre', opcion.texto)}
           placeholder="Ej: Firulais"
           maxLength={100}
         />
@@ -54,12 +86,13 @@ export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
 
       <label className="historial-filtros__campo">
         Especie
-        <input
+        <Autocompletar
           name="especie"
-          type="search"
-          value={filtros.especie}
-          onChange={cambiarCampo}
-          placeholder="Ej: perro"
+          opciones={opcionesEspecies}
+          texto={filtros.especie}
+          onCambiarTexto={(texto) => cambiarValor('especie', texto)}
+          onElegir={(opcion) => cambiarValor('especie', opcion.texto)}
+          placeholder="Ej: Perro"
           maxLength={100}
         />
       </label>
