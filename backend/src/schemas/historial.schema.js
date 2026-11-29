@@ -24,7 +24,7 @@ const historialSchema = z.object({
 // no se puede saber aquí sin consultar la base de datos, así que lo revisa historial.service.js,
 // igual que si alcanza el stock (eso depende de cuánto haya justo en el momento de guardar).
 const insumoUsadoSchema = z.object({
-  id_insumo: z.number().int('Debe ser un número entero').positive('Debe ser un número entero positivo'),
+  id_insumo: z.number().int('Debe ser un número entero').positive('Debe ser un número entero positivo').max(MAX_ID, 'El ID no es válido'),
   cantidad:  z.number().int('Debe ser un número entero').positive('Debe usar al menos 1').max(99_999, 'No puede superar 99999')
     .nullable()
     .optional(),
