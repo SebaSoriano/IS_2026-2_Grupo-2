@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { CARPETA_EMAILS } from '../config/uploads.js';
 
-const LOW_STOCK_THRESHOLD = 5;
+const LOW_STOCK_THRESHOLDS = {
+  kg: 3,
+  g: 2000,
+  unidad: 5,
+};
 let transporter;
 
 function getTransporter() {
@@ -72,6 +76,7 @@ export async function sendLowStockNotification(insumo) {
   if (!recipient) {
     throw new Error('Falta LOW_STOCK_EMAIL_TO en la configuración');
   }
+  const unidad = insumo.unidad_medida === 'unidad' ? 'unidades' : insumo.unidad_medida;
 
   await getTransporter().sendMail({
     from: process.env.SMTP_USER,
@@ -80,7 +85,7 @@ export async function sendLowStockNotification(insumo) {
     attachments: [emailLogoAttachment()],
     text: [
       `El insumo "${insumo.tipo_insumo}" tiene stock bajo.`,
-      `Cantidad disponible: ${insumo.cantidad}`,
+      `Cantidad disponible: ${insumo.cantidad} ${unidad}`,
       `ID del insumo: ${insumo.id}`,
       insumo.descripcion ? `Descripción: ${insumo.descripcion}` : null,
     ].filter(Boolean).join('\n'),
@@ -88,6 +93,7 @@ export async function sendLowStockNotification(insumo) {
       preheader: `El stock de ${insumo.tipo_insumo} necesita atención.`,
       nombre: insumo.tipo_insumo,
       cantidad: insumo.cantidad,
+      unidad,
       id: insumo.id,
       descripcion: insumo.descripcion,
     }),
@@ -156,6 +162,10 @@ export async function sendVisitaAgendada({ correo, nombre, animal, fechaVisita }
   });
 }
 
-export function isLowStock(cantidad) {
-  return cantidad <= LOW_STOCK_THRESHOLD;
+export function isLowStock(cantidad, unidadMedida) {
+  const threshold = LOW_STOCK_THRESHOLDS[unidadMedida];
+  if (threshold === undefined) {
+    throw new Error(`Unidad de medida no válida para revisar stock bajo: ${unidadMedida}`);
+  }
+  return cantidad <= threshold;
 }
