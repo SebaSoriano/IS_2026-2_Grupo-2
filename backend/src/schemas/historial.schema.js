@@ -55,7 +55,7 @@ export const updateHistorialSchema = historialSchema
 
 
 // Columnas por las que se puede ordenar la tabla del historial
-export const COLUMNAS_ORDENABLES = ['animal', 'tratamiento', 'fecha', 'veterinario', 'insumos'];
+export const COLUMNAS_ORDENABLES = ['animal', 'especie', 'tratamiento', 'fecha', 'veterinario', 'insumos', 'observaciones'];
 
 // Valida un periodo (AAAA, AAAA-MM o AAAA-MM-DD) y que la fecha exista de verdad.
 const periodo = z.string()

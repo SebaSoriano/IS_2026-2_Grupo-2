@@ -81,14 +81,18 @@ const ORDEN_DE_REGISTRO = [{ fecha_tratamiento: 'desc' }, { id_historial: 'desc'
 
 // Traduce la columna elegida con las flechas de la tabla (filtros.orden) a un orderBy de Prisma.
 // - animal: se ordena por el nombre del animal
-// - insumos: se ordena por CUÁNTOS insumos usó (_count), tal que "Sin insumos" queda en un extremo
+// - especie: también viene del animal relacionado
+// - insumos: se ordena por cuántos insumos usó (_count), tal que "Sin insumos" queda en un extremo
+// - observaciones: es opcional
 const construirOrden = ({ orden, direccion }) => {
   const columnas = {
     animal: { animal: { nombre_animal: direccion } },
+    especie: { animal: { especie_animal: direccion } },
     tratamiento: { tratamiento: direccion },
     fecha: { fecha_tratamiento: direccion },
     veterinario: { veterinario: direccion },
     insumos: { insumos: { _count: direccion } },
+    observaciones: { observaciones: { sort: direccion, nulls: 'last' } },
   };
   if (!orden) return ORDEN_DE_REGISTRO;
   return [columnas[orden], ...ORDEN_DE_REGISTRO];
