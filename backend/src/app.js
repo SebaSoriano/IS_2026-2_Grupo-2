@@ -10,6 +10,13 @@ import { startExpirationNotifications } from './services/insumo-expiration-notif
 
 const app = express()
 
+// En desarrollo las peticiones llegan a traves del proxy de Vite, que corre en esta misma maquina,
+// y el backend ve siempre 127.0.0.1. Vite anota la IP real del navegador en el header X-Forwarded-For.
+// 'loopback' = solo se le cree ese header a quien se conecta desde esta maquina (Vite);
+// si alguien llega directo desde otro computador con un header falso, se ignora y req.ip es su IP real.
+// En produccion Express entrega el frontend sin proxy, asi que req.ip ya es la IP del navegador.
+app.set('trust proxy', 'loopback')
+
 app.use(express.json())
 app.use(cookieParser())
 // Todas las rutas de la API quedan bajo /api
