@@ -5,6 +5,14 @@
   align-items: flex-start;
 }
 
+.schedule :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+.area-actions--horario .area-action {
+  width: 164px;
+}
+
 .schedule-table-container {
   flex: 1;
   min-width: 0;
@@ -32,15 +40,24 @@
   top: 0;
   z-index: 1; /* queda por encima de las celdas al hacer scroll */
   padding: 12px 8px;
-  color: #fff;
-  background: #17a3b5;
+  color: #10494b;
+  background: #c3eeee;
   font-size: 24px;
   font-weight: 700;
   text-align: center;
 }
 
 .schedule-table thead th + th {
-  border-left: 1px solid #45b8c6;
+  border-left: 1px solid #9bd6d3;
+}
+
+.schedule-table thead th:first-child {
+  width: 64px;
+}
+
+.schedule-table tr > th:first-child {
+  padding-inline: 6px;
+  text-align: center;
 }
 
 .schedule-table tbody th,
@@ -80,14 +97,64 @@
   white-space: nowrap;
 }
 
+/* barra sobre la tabla: selectores de periodo al centro y botones de vista a la derecha */
+.schedule-barra {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
 /* selector de semana sobre la tabla */
 .schedule-week {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-bottom: 12px;
+}
+
+/* botones Calendario / Asistencia: el activo con el verde del link activo del menu */
+.schedule-vistas {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #c3eeee;
+}
+
+.schedule-vista {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  color: #10494b;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.schedule-vista:hover {
+  background: #dcf8f5;
+}
+
+.schedule-vista[aria-pressed='true'] {
+  color: #064c3e;
+  background: #19efa0;
+  font-weight: 700;
+}
+
+@media (max-width: 1180px) {
+  .schedule-barra {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 /* selector Semana | Mes al lado del selector de periodo */
@@ -133,15 +200,15 @@
 
 .schedule-month thead th {
   padding: 12px 8px;
-  color: #fff;
-  background: #17a3b5;
+  color: #10494b;
+  background: #c3eeee;
   font-size: 20px;
   font-weight: 700;
   text-align: center;
 }
 
 .schedule-month thead th + th {
-  border-left: 1px solid #45b8c6;
+  border-left: 1px solid #9bd6d3;
 }
 
 .schedule-month td {
@@ -692,12 +759,6 @@
 
 /* ---------- Asistencia: mes, semanas y dias arriba; staff a la izquierda ---------- */
 
-/* boton de la vista activa (Asistencia) igual que el link activo del menu */
-.area-action.is-active {
-  color: #064c3e;
-  background: #19efa0;
-}
-
 /* boton "Llegué": solo aparece durante un turno de la persona; destacado con el mismo verde del boton activo */
 .area-action--llegue {
   color: #064c3e;
@@ -711,7 +772,7 @@
 }
 
 .area-actions__error {
-  max-width: 120px;
+  max-width: 164px;
   margin: 0;
   color: #a32121;
   font-size: 13px;
