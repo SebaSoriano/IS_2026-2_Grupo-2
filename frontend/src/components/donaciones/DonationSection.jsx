@@ -176,7 +176,7 @@ const [detalle, setDetalle] = useState(null)
         {/* registrar una donación presencial es agregar un registro: lo pueden hacer todos los roles */}
         {puedeAgregar && (
           <button className="area-action" type="button" onClick={() => setRegistrando(true)}>
-            Registrar Donación
+            Añadir Donación
           </button>
         )}
         {/* modificar y eliminar: solo Admin, y según las casillas marcadas (igual que Inventario) */}
