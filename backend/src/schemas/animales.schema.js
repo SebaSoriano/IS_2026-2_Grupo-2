@@ -14,7 +14,7 @@ const animalSchema = z.object({
 // POST /api/animales
 export const createAnimalSchema = animalSchema;
 
-// PUT /api/animales/🆔 todos los campos opcionales, pero debe venir al menos uno
+// PUT /api/animales/:id: todos los campos opcionales, pero debe venir al menos uno
 export const updateAnimalSchema = animalSchema
   .partial()
   .refine((datos) => Object.keys(datos).length > 0, 'Debe enviar al menos un campo para modificar');
