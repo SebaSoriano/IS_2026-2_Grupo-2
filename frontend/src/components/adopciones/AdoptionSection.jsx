@@ -12,6 +12,7 @@ import VisitaForm from './VisitaForm.jsx'
 import SolicitudExistenteForm from './SolicitudExistenteForm.jsx'
 import AdoptantesModal from './AdoptantesModal.jsx'
 import './AdoptionSection.css'
+import '../historialMedico/HistorialSection.css'
 import { usePermisos } from '../../sesion/sesion.js'
 
 // Muestra una fecha de la base de datos como dd-mm-aaaa
@@ -32,7 +33,7 @@ function pedirDatos() {
 }
 
 export default function AdoptionSection() {
-  // Mirar lo pueden todos; ingresar, agendar, rechazar y marcar como adoptado solo el Admin
+  // Mirar lo pueden todos; añadir lo pueden todos; agendar, rechazar y marcar como adoptado solo el Admin
   const { puedeAgregar, puedeGestionarAdopciones } = usePermisos()
   // Qué tabla se ve: 'solicitudes' o 'historial'
   const [vista, setVista] = useState('solicitudes')
@@ -42,7 +43,7 @@ export default function AdoptionSection() {
   const [errorCarga, setErrorCarga] = useState('')
   // id_solicitud seleccionada (null = ninguna)
   const [seleccionadoId, setSeleccionadoId] = useState(null)
-  // Qué popup está abierto: null, 'ingresar' o 'visita'
+  // Qué popup está abierto: null, 'ingresar' (añadir adoptante), 'solicitud', 'adoptantes' o 'visita'
   const [popup, setPopup] = useState(null)
   const [trabajando, setTrabajando] = useState(false)
   const [mensaje, setMensaje] = useState(null)
@@ -100,15 +101,15 @@ export default function AdoptionSection() {
   function adoptanteIngresado(conAnimal) {
     setPopup(null)
     if (conAnimal) {
-      recargar('Adoptante ingresado: el animal quedó en proceso de adopción')
+      recargar('Adoptante añadido: el animal quedó en proceso de adopción')
     } else {
-      recargar('Adoptante registrado: puedes asignarle un animal con "Ingresar Solicitud"')
+      recargar('Adoptante añadido: puedes asignarle un animal con "Añadir Solicitud"')
     }
   }
 
   function solicitudIngresada() {
     setPopup(null)
-    recargar('Solicitud ingresada: el animal quedó en proceso de adopción')
+    recargar('Solicitud añadida: el animal quedó en proceso de adopción')
   }
 
   // VisitaForm avisa si el correo al adoptante se envió (true) o falló (false)
@@ -168,43 +169,21 @@ export default function AdoptionSection() {
 
   return (
     <>
+      {/* Columna de botones de la izquierda*/}
       <div
         className="area-actions area-actions--adopcion"
         role="group"
         aria-label="Acciones de adopción"
       >
-        <button
-          className={`area-action${vista === 'solicitudes' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={vista === 'solicitudes'}
-          onClick={() => cambiarVista('solicitudes')}
-        >
-          Solicitudes
-        </button>
-        <button
-          className={`area-action${vista === 'historial' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={vista === 'historial'}
-          onClick={() => cambiarVista('historial')}
-        >
-          Adopciones Registradas
-        </button>
-
-        {/* Ver y modificar adoptantes es solo del Admin (el backend también lo exige) */}
-        {puedeGestionarAdopciones && (
-          <button className="area-action" type="button" onClick={() => abrirPopup('adoptantes')}>
-            Ver Adoptantes
-          </button>
-        )}
-
-        {/* Ingresar adoptantes y solicitudes lo pueden hacer todos los roles */}
+        {/* "Añadir Adoptante" y "Añadir Solicitud" los ven todos los roles, también el Voluntario.
+            Solo aparecen en la vista de solicitudes, porque lo que se añade es una solicitud abierta */}
         {puedeAgregar && vista === 'solicitudes' && (
           <>
             <button className="area-action" type="button" onClick={() => abrirPopup('ingresar')}>
-              Ingresar Adoptante
+              Añadir Adoptante
             </button>
             <button className="area-action" type="button" onClick={() => abrirPopup('solicitud')}>
-              Ingresar Solicitud
+              Añadir Solicitud
             </button>
           </>
         )}
@@ -226,7 +205,7 @@ export default function AdoptionSection() {
               onClick={rechazar}
               disabled={!solicitudSeleccionada || trabajando}
             >
-              Rechazar
+              Rechazar Solicitud
             </button>
             <button
               className="area-action"
@@ -236,16 +215,49 @@ export default function AdoptionSection() {
             >
               Marcar como Adoptado
             </button>
-            {!solicitudSeleccionada && (
-              <p className="adoption-actions-help">
-                Selecciona una solicitud para agendar la visita, rechazarla o marcar la adopción.
-              </p>
-            )}
           </>
+        )}
+
+        {/* "Ver Adoptantes" (ver y modificar sus datos) es solo del Admin (el backend también lo exige).
+            Va después de las acciones, como "Ver tratamientos" en Historial Médico */}
+        {puedeGestionarAdopciones && (
+          <button className="area-action" type="button" onClick={() => abrirPopup('adoptantes')}>
+            Ver Adoptantes
+          </button>
+        )}
+
+        {puedeGestionarAdopciones && vista === 'solicitudes' && !solicitudSeleccionada && (
+          <p className="historial-ayuda">
+            Selecciona una solicitud para agendar la visita, rechazarla o marcar la adopción.
+          </p>
         )}
       </div>
 
-      <div className="adoption-table-container" aria-busy={estado === 'cargando'}>
+      {/* historial-contenido es la misma grilla de Historial Médico: la barra arriba y la tabla abajo,
+          separadas por 16px. adoption-table-container se deja por si se le quiere dar algo propio */}
+      <div className="historial-contenido adoption-table-container" aria-busy={estado === 'cargando'}>
+        
+        <div className="historial-filtros adopcion-vistas">
+          <div className="historial-filtros__vistas" role="group" aria-label="Tipo de vista">
+            <button
+              className="historial-filtros__vista"
+              type="button"
+              aria-pressed={vista === 'solicitudes'}
+              onClick={() => cambiarVista('solicitudes')}
+            >
+              ☰ Solicitudes
+            </button>
+            <button
+              className="historial-filtros__vista"
+              type="button"
+              aria-pressed={vista === 'historial'}
+              onClick={() => cambiarVista('historial')}
+            >
+              ✓ Adopciones Registradas
+            </button>
+          </div>
+        </div>
+
         {mensaje && (
           <p className={`adoption-message adoption-message--${mensaje.tipo}`} role="status">
             {mensaje.texto}
