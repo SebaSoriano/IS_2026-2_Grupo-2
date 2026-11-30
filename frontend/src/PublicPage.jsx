@@ -374,6 +374,10 @@ export default function PublicPage() {
                 <dd>{animalDetalles.especie_animal}</dd>
               </div>
               <div>
+                <dt>Sexo</dt>
+                <dd>{SEXOS_ANIMAL[animalDetalles.sexo_animal] ?? '—'}</dd>
+              </div>
+              <div>
                 <dt>Edad</dt>
                 <dd>{textoEdad(animalDetalles.fecha_nacimiento_animal)}</dd>
               </div>
