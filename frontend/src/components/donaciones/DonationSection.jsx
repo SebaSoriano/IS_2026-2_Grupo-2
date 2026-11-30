@@ -7,6 +7,8 @@ import DonationPresencialForm from './DonationFormPresencial.jsx'
 import DonationEditarModal from './DonationEditarModal.jsx'
 import DonationEliminarModal from './DonationEliminarModal.jsx'
 import DonationStats from './DonationStats.jsx'
+import CampoFecha from '../fecha/CampoFecha.jsx'
+import '../historialMedico/HistorialSection.css'
 import './DonationSection.css'
 import { getDonaciones } from '../../services/api.js'
 import DonationDetalleModal from './DonationDetalleModal.jsx'
@@ -83,6 +85,7 @@ export default function DonationSection() {
   const [error, setError] = useState('')
   const [vista, setVista] = useState('monetaria')
  const [filtros, setFiltros] = useState(FILTROS_VACIOS)
+  const [versionFechas, setVersionFechas] = useState(0)
   
   // cada vez que cambia este número se vuelve a pedir la lista (después de agendar o confirmar)
   const [recarga, setRecarga] = useState(0)
@@ -136,14 +139,18 @@ const [detalle, setDetalle] = useState(null)
   }
 
   const cambiarFiltro = (clave, valor) => {
+    // CampoFecha avisa en cada tecla (con '' mientras la fecha está incompleta): si no cambió nada, no se recarga
+    if (filtros[clave] === valor) return
     setStatus('loading')
     setFiltros((actuales) => ({ ...actuales, [clave]: valor }))
   }
+
   const hayFiltros = Object.values(filtros).some(Boolean)
 
   const limpiarFiltros = () => {
     setStatus('loading')
     setFiltros(FILTROS_VACIOS)
+    setVersionFechas((n) => n + 1)
   }
 
   const cerrarAccion = () => setAccion(null)
@@ -209,29 +216,16 @@ const [detalle, setDetalle] = useState(null)
       {/* la sección es una grilla de 2 columnas (botones | contenido): el contenido va en un solo bloque */}
       <div className="donation-contenido">
         <div className="inventory-table-container" aria-busy={status === 'loading' && vista !== 'estadisticas'}>
-          {/* botones de vista y filtros, en la misma fila */}
-          <div className="donation-barra">
-            <div className="donation-vistas" role="group" aria-label="Vista de donaciones">
-              {VISTAS.map(({ clave, etiqueta }) => (
-                <button
-                  key={clave}
-                  type="button"
-                  className="donation-vista"
-                  aria-pressed={vista === clave}
-                  onClick={() => cambiarVista(clave)}
-                >
-                  {etiqueta}
-                </button>
-              ))}
-            </div>
-
+          {/* misma cajita de filtros que Historial médico y Animales (clases historial-filtros de
+              HistorialSection.css). Los botones de vista van dentro, a la derecha, igual que Tabla / Tarjetas */}
+            <div className="historial-filtros donation-filtros" role="search" aria-label="Filtrar donaciones">
+              {/* en Estadísticas los filtros se esconden y la cajita queda solo con los botones de vista */}
               <div
-                className={`donation-filters${vista === 'estadisticas' ? ' donation-filters--oculto' : ''}`}
-                aria-hidden={vista === 'estadisticas'}
+                className={`donation-filtros__campos${vista === 'estadisticas' ? ' donation-filtros__campos--oculto' : ''}`}
               >
                 {Object.entries(OPCIONES_FILTRO).map(([clave, opciones]) => (
-                  <label key={clave}>
-                    <span>{ETIQUETAS_FILTRO[clave]}</span>
+                  <label key={clave} className="historial-filtros__campo">
+                    {ETIQUETAS_FILTRO[clave]}
                     <select value={filtros[clave]} onChange={(event) => cambiarFiltro(clave, event.target.value)}>
                       <option value="">Todos</option>
                       {opciones.map((opcion) => (
@@ -242,8 +236,8 @@ const [detalle, setDetalle] = useState(null)
                 ))}
 
                 {/* siempre se dibuja (en Monetarias queda desactivada): así los demás filtros no cambian de lugar */}
-                <label className="donation-filters__categoria">
-                  <span>Categoría</span>
+                <label className="historial-filtros__campo donation-filtros__categoria">
+                  Categoría
                   <select
                     value={vista === 'insumos' ? filtros.categoria_insumo : ''}
                     disabled={vista !== 'insumos'}
@@ -256,19 +250,23 @@ const [detalle, setDetalle] = useState(null)
                   </select>
                 </label>
 
-                <label>
-                  <span>Desde</span>
-                  <input
-                    type="date"
+                {/* mismo campo de fecha DD-MM-AAAA que Historial médico. La key cambia al limpiar,
+                    así se vacían aunque tuvieran una fecha escrita a medias */}
+                <label className="historial-filtros__campo">
+                  Desde
+                  <CampoFecha
+                    key={`desde-${versionFechas}`}
+                    name="fecha_desde"
                     value={filtros.fecha_desde}
                     max={filtros.fecha_hasta || undefined}
                     onChange={(event) => cambiarFiltro('fecha_desde', event.target.value)}
                   />
                 </label>
-                <label>
-                  <span>Hasta</span>
-                  <input
-                    type="date"
+                <label className="historial-filtros__campo">
+                  Hasta
+                  <CampoFecha
+                    key={`hasta-${versionFechas}`}
+                    name="fecha_hasta"
                     value={filtros.fecha_hasta}
                     min={filtros.fecha_desde || undefined}
                     onChange={(event) => cambiarFiltro('fecha_hasta', event.target.value)}
@@ -276,17 +274,32 @@ const [detalle, setDetalle] = useState(null)
                 </label>
 
                 {/* también siempre presente: sin filtros queda invisible pero reserva su espacio */}
-                <button
-                  type="button"
-                  className="donation-filters__limpiar"
-                  onClick={limpiarFiltros}
-                  disabled={!hayFiltros}
-                >
-                  Limpiar filtros
-                </button>
+                <div className="historial-filtros__acciones">
+                  <button
+                    type="button"
+                    className="historial-filtros__limpiar"
+                    onClick={limpiarFiltros}
+                    disabled={!hayFiltros}
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
               </div>
-            
-          </div>
+
+              <div className="historial-filtros__vistas" role="group" aria-label="Vista de donaciones">
+                {VISTAS.map(({ clave, etiqueta }) => (
+                  <button
+                    key={clave}
+                    type="button"
+                    className="historial-filtros__vista"
+                    aria-pressed={vista === clave}
+                    onClick={() => cambiarVista(clave)}
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
+              </div>
+            </div>
           {vista === 'insumos' && filtros.categoria_insumo && (
             <p className="donation-nota">
               La categoría se conoce cuando los insumos ya fueron recibidos: las donaciones pendientes o agendadas
