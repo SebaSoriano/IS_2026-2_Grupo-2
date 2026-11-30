@@ -64,14 +64,14 @@ function validarUnidadYCantidad(datos, ctx, esCreacion = false) {
   if (datos.cantidad !== undefined) {
     const esGramoDeAlimentacion =
       datos.tipo_insumo === 'Alimentación' && datos.unidad_medida === 'g';
-    const maximo = esGramoDeAlimentacion ? 99_999 : 99;
+    const maximo = esGramoDeAlimentacion ? 99_999 : 1_000;
 
     if (datos.cantidad > maximo) {
       error(
         'cantidad',
         esGramoDeAlimentacion
           ? 'La cantidad máxima es 99999 g'
-          : 'Para cantidades mayores a 99, selecciona gramos en insumos de alimentación',
+          : `La cantidad máxima es 1000 ${datos.unidad_medida === 'kg' ? 'kg' : 'unidades'}`,
       );
     }
   }

@@ -98,7 +98,7 @@ export async function updateInsumo(id, data) {
       }
 
       const cantidad = datosInsumo.cantidad;
-      const maximo = anterior.unidad_medida === 'g' ? 99_999 : 99;
+      const maximo = anterior.unidad_medida === 'g' ? 99_999 : 1_000;
       if (anterior.cantidad + cantidad > maximo) {
         throw new HttpError(
           400,

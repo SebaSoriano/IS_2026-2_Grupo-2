@@ -432,7 +432,7 @@ export default function InventoryForm({
             name="cantidad"
             type="number"
             min="0"
-            max={form.unidad_medida === 'g' ? '99999' : '99'}
+            max={form.unidad_medida === 'g' ? '99999' : '1000'}
             step="1"
             value={form.cantidad}
             onChange={updateFormField}
