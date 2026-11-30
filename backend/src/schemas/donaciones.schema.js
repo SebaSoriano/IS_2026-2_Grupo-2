@@ -1,12 +1,10 @@
 import { z } from 'zod';
+import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
 
 export const TIPOS_DONACION = ['monetaria', 'insumos'];
 export const METODOS_PAGO = ['efectivo', 'transferencia'];
 export const ESTADOS_DONACION = ['pendiente', 'agendada', 'confirmada', 'rechazada'];
 export const ORIGENES_DONACION = ['presencial', 'web'];
-import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
-
-export const rut = z.string().trim().regex(/^\d{7,8}-[\dkK]$/, 'Debe ser un RUT con formato 12345678-9');
 
 // Campos que comparten el registro presencial y el web
 const camposDonacion = {
@@ -50,16 +48,14 @@ const insumoDonado = z.object({
 
 const listaInsumos = z.array(insumoDonado).min(1, 'Indica al menos un insumo').max(30).optional();
 
-// POST /api/donaciones/web (formulario público del donante)
-// Un formulario con archivo (multipart) manda todo como texto
+// POST /api/donaciones/web (formulario donacion web)
 const montoDesdeFormulario = z.coerce
   .number({ error: 'Debe ser un número' })
   .int('Debe ser un número entero')
   .positive('Debe ser mayor a 0')
   .max(100_000_000, 'El monto es demasiado alto')
   .optional();
-// POST /api/donaciones (lo registra un voluntario)
-// POST /api/donaciones (lo registra un voluntario). Puede venir como JSON o, con comprobante, como multipart
+// POST /api/donaciones (formulario donacion presencial)
 export const createDonacionPresencialSchema = z
   .object({
     ...camposDonacion,
@@ -121,15 +117,17 @@ export const filtrosDonacionSchema = z.object({
     { message: '"Desde" no puede ser posterior a "Hasta"', path: ['fecha_desde'] },
   );
 
-// PATCH /api/donaciones/:id (el tipo no se puede cambiar: si se equivocó, se borra y se registra de nuevo)
-const { tipo_donacion, ...camposEditables } = camposDonacion;
-export const updateDonacionSchema = z.object({
-  ...camposEditables,
-  fecha_donacion: z.coerce.date().refine((f) => f <= new Date(), 'La fecha no puede ser futura'),
-  donante_nombre: z.string().trim().min(1).max(100),
-  donante_correo: z.email('Correo inválido').max(100),
-  donante_telefono: z.string().trim().regex(/^\+?\d{8,14}$/, 'Teléfono inválido'),
-}).partial().strict()
+// PATCH /api/donaciones/:id
+export const updateDonacionSchema = z.object(camposDonacion)
+  .omit({ tipo_donacion: true, comprobante_url: true })
+  .extend({
+    fecha_donacion: z.coerce.date().refine((f) => f <= new Date(), 'La fecha no puede ser futura'),
+    donante_nombre: z.string().trim().min(1).max(100),
+    donante_correo: z.email('Correo inválido').max(100),
+    donante_telefono: z.string().trim().regex(/^\+?\d{8,14}$/, 'Teléfono inválido'),
+  })
+  .partial()
+  .strict()
   .refine((d) => Object.keys(d).length > 0, 'Debe enviar al menos un campo para modificar');
 
 // PATCH /api/donaciones/:id/agendar

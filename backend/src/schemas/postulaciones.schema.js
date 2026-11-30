@@ -7,15 +7,11 @@ const fechaPasada = z.string()
   .refine((valor) => new Date(valor) <= new Date(), 'La fecha no puede ser futura')
   .transform((valor) => new Date(valor));
 
-// "2026-12-01T15:30" (lo que entrega un input datetime-local); debe ser en el futuro
 const fechaHoraFutura = z.string()
   .refine((valor) => !Number.isNaN(Date.parse(valor)), { message: 'Debe ser una fecha y hora válidas', abort: true })
   .refine((valor) => new Date(valor) > new Date(), 'La entrevista debe ser en el futuro')
   .transform((valor) => new Date(valor));
 
-// POST /api/postulaciones (página pública). Llega como multipart/form-data (por el CV),
-// así que todo viaja como texto. Las reglas son las mismas de createUsuarioSchema,
-// para que al aceptar la postulación el usuario se pueda crear sin errores.
 export const postulacionSchema = z.object({
   rut_postulante:    rut,
   nombre_postulante: z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres'),

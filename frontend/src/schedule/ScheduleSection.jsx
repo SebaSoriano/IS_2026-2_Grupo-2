@@ -17,7 +17,7 @@ import TurnoForm from './TurnoForm.jsx'
 import TurnoSelector from './TurnoSelector.jsx'
 import WeekPicker from './WeekPicker.jsx'
 import { diaDeHoy, lunesDe, mesActual, semanaActual } from './calendario.js'
-import { bloquesDelDia, formatearHora, horasDelTurno } from './horas.js'
+import { bloquesDelDia, formatearHora, turnosPorHora } from './horas.js'
 import { usePermisos, useSesion } from '../sesion/sesion.js'
 
 // estas acciones abren un pop-up para editar turnos; Exportar abre su propio pop-up
@@ -53,11 +53,7 @@ export default function ScheduleSection() {
   // Veterinaria y Voluntario solo añaden turnos a su nombre: el formulario parte con su persona fija
   const sesion = useSesion()
   const personaPropia = sesion ? { rut_usuario: sesion.rut, nombre_usuario: sesion.nombre } : null
-  const accionesVisibles = scheduleActions.filter((action) => {
-    const modal = MODAL_POR_ACCION[action]
-    if (modal === 'crear' || modal === 'editar' || modal === 'borrar') return puedeAgregar
-    return true
-  })
+  const accionesVisibles = scheduleActions.filter((action) => !MODAL_POR_ACCION[action] || puedeAgregar)
   const [horarios, setHorarios] = useState([])
   const [estado, setEstado] = useState('loading')
   const [errorCarga, setErrorCarga] = useState('')
@@ -122,7 +118,7 @@ export default function ScheduleSection() {
   const cambiarVista = (nuevaVista) => {
     if (nuevaVista === vista) return
     window.history.pushState(null, '', nuevaVista === 'asistencia' ? RUTA_ASISTENCIA : RUTA_HORARIO)
-    setVista(vistaDesdeRuta())
+    setVista(nuevaVista)
   }
 
   // numero de la ultima carga pedida: si llega la respuesta de una carga anterior, se descarta
@@ -215,13 +211,7 @@ export default function ScheduleSection() {
             className="area-action"
             type="button"
             key={action}
-            onClick={
-              action === 'Exportar'
-                ? () => abrirModal('exportar')
-                : MODAL_POR_ACCION[action]
-                  ? () => abrirModal(MODAL_POR_ACCION[action])
-                  : undefined
-            }
+            onClick={() => abrirModal(MODAL_POR_ACCION[action] ?? 'exportar')}
             disabled={MODAL_POR_ACCION[action] && estado !== 'success'}
           >
             {action}
@@ -390,16 +380,8 @@ function ScheduleTable({ horarios }) {
   const hoy = diaDeHoy()
   const esPasado = (horario) => horario.fecha.slice(0, 10) < hoy
 
-  // para cada dia: hora -> nombres de quienes tienen turno en ese bloque
-  const ocupacion = horarios.map((horario) => {
-    const porHora = {}
-    for (const turno of horario.turnos) {
-      for (const h of horasDelTurno(turno)) {
-        porHora[h] = [...(porHora[h] ?? []), turno]
-      }
-    }
-    return porHora
-  })
+  // para cada dia: hora -> turnos que ocupan ese bloque
+  const ocupacion = horarios.map((horario) => turnosPorHora(horario.turnos))
 
   return (
     <div className="schedule-table-scroll">

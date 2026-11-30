@@ -11,7 +11,7 @@ import {
 } from './DonationFormato.js'
 
 const Imagen = 'img'
-// una fila "etiqueta: valor" de la lista de datos
+// una fila "clave: valor" de los datos
 function Dato({ etiqueta, children }) {
   return (
     <>
@@ -22,7 +22,7 @@ function Dato({ etiqueta, children }) {
 }
 
 // Detalle completo de una donación y sus acciones.
-// onAccion recibe el nombre de la acción elegida ('agendar' | 'confirmar')
+// onAccion recibe el nombre de la acción elegida ('agendar' | 'confirmar'| 'rechazar')
 export default function DonationDetalleModal({ donacion, usuario, onClose, onAccion }) {
   const esInsumos = donacion.tipo_donacion === 'insumos'
   const agendar = puedeAgendar(donacion)
@@ -64,7 +64,7 @@ export default function DonationDetalleModal({ donacion, usuario, onClose, onAcc
       {donacion.comprobante_url && (
         <section className="donation-detalle__seccion">
           <h3>Comprobante del donante</h3>
-          <img
+          <Imagen
             className="donation-detalle__comprobante"
             src={urlComprobante}
             alt="Comprobante de la transferencia"

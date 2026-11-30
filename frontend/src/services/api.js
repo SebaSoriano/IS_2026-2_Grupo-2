@@ -230,7 +230,7 @@ export function registrarLlegada() {
   return postJson('/turnos/llegada', {})
 }
 
-// filtros: { estado, tipo_donacion, origen }; los vacíos no se mandan
+// filtros: estado, tipo_donacion, origen, categoria_insumo, fecha_desde, fecha_hasta
 export async function getDonaciones(filtros = {}) {
   const params = new URLSearchParams()
   for (const [clave, valor] of Object.entries(filtros)) {
@@ -246,7 +246,6 @@ export async function getDonaciones(filtros = {}) {
   return donaciones
 }
 
-// las de abajo se usarán en los pasos 2 y 3, las dejo listas
 export function crearDonacionPresencial(donacion) {
   return postJson('/donaciones', donacion)
 }
@@ -263,7 +262,6 @@ export function agendarDonacion(id, fecha_agendada) {
   return sendJson('PATCH', `/donaciones/${id}/agendar`, { fecha_agendada })
 }
 
-// datos: { rut_usuario, insumos? }
 export function confirmarDonacion(id, datos) {
   return sendJson('PATCH', `/donaciones/${id}/confirmar`, datos)
 }
@@ -274,10 +272,10 @@ export function rechazarDonacion(id) {
 export function eliminarDonacion(id) {
   return sendJson('DELETE', `/donaciones/${id}`)
 }
-// Formulario con archivo: el navegador arma solo el Content-Type (incluye un "boundary"), por eso NO se escribe ese header
+// Formulario con archivo
 async function postFormData(path, formData, method = 'POST') {
   const response = await fetch(`${API_BASE_URL}${path}`, { method, credentials: 'include', body: formData })
-  revisarSesion(response) // ← nueva
+  revisarSesion(response)
   const contentType = response.headers.get('content-type') ?? ''
 
   if (!contentType.includes('application/json')) {
@@ -305,7 +303,7 @@ export async function getCuentasPublicas() {
   return cuentas
 }
 
-// ---------- Cuentas de transferencia (gestión interna, solo Admin) ----------
+// ---------- Cuentas de transferencia ----------
 export async function getCuentas() {
   const cuentas = await getJson('/cuentas-transferencia')
 
@@ -491,7 +489,7 @@ export async function getSolicitudesAdopcion() {
   return solicitudes
 }
 
-// Intranet: ingresa a mano un adoptante con el animal asignado (queda "en proceso")
+// Intranet: añade a mano un adoptante; si trae id_animal, también crea la solicitud "en proceso"
 export function registrarSolicitudManual(datos) {
   return postJson('/adopciones/solicitudes/manual', datos)
 }
@@ -699,7 +697,6 @@ export function urlCv(idPostulacion) {
   return `${API_BASE_URL}/postulaciones/${idPostulacion}/cv`
 }
 
-// fecha_entrevista: "2026-12-01T15:30". Responde la postulación + correo_enviado (true/false)
 export function agendarEntrevista(idPostulacion, fecha_entrevista) {
   return sendJson('PATCH', `/postulaciones/${idPostulacion}/entrevista`, { fecha_entrevista })
 }

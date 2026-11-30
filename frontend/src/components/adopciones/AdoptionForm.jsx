@@ -4,7 +4,6 @@ import { SEXOS_ANIMAL, TIPOS_VIVIENDA } from '../../data/estados.js'
 import { textoEdad } from '../../utils/edad.js'
 import './AdoptionForm.css'
 
-
 // Campos del formulario (los mismos nombres que pide el backend)
 const formularioVacio = {
   id_animal: '',
@@ -16,8 +15,8 @@ const formularioVacio = {
   observaciones_adoptante: '',
 }
 
-// Popup para añadir a mano un adoptante
-// y asignarle uno de los animales disponibles. La solicitud queda "en proceso".
+// Popup para añadir a mano un adoptante.
+//  El animal es opcional: si se elige uno, la solicitud y el animal quedan "en proceso".
 export default function AdoptionForm({ onClose, onSaved }) {
   const [formulario, setFormulario] = useState(formularioVacio)
   // Animales disponibles para el <select>

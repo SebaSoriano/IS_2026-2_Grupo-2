@@ -18,8 +18,7 @@ import { usePermisos } from '../../sesion/sesion.js'
 const ANIMALES_POR_PAGINA = 15
 
 export default function AnimalSection() {
-  // todos los roles ven "Añadir Animal" (puedeAgregar);
-  // "Modificar" y "Eliminar" solo los ven Admin y Veterinaria (puedeEditar), el Voluntario no
+  // todos los roles ven "Añadir Animal"; "Modificar Animal" solo Admin y Veterinaria (puedeEditar)
   const { puedeAgregar, puedeEditar } = usePermisos()
   const [animales, setAnimales] = useState([])
   // Estado de la carga: 'cargando', 'listo' o 'error'
@@ -133,7 +132,7 @@ export default function AnimalSection() {
       setAnimales([{ fotos: [], ...animal }, ...animales])
       // El animal nuevo queda primero en la lista, así que se vuelve a la página 1 para verlo
       setPagina(1)
-      setMensaje({ tipo: 'exito', texto: `Animal registrado con el id ${animal.nombre_animal}` })
+      setMensaje({ tipo: 'exito', texto: `${animal.nombre_animal} fue registrado` })
     } else {
       setAnimales(
         animales.map((actual) =>
@@ -340,7 +339,7 @@ export default function AnimalSection() {
           onSaved={animalGuardado}
         />
       )}
-            {carruselAbierto && animalSeleccionado && (
+      {carruselAbierto && animalSeleccionado && (
         <AnimalCarrusel
           animal={animalSeleccionado}
           puedeEliminar={puedeEditar && animalSeleccionado.estado_animal !== 'adoptado'}

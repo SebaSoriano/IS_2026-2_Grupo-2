@@ -1,8 +1,7 @@
 import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
 import { borrarComprobante, guardarComprobante, rutaComprobante } from '../utils/comprobantes.js';
-import { sendDonacionConfirmadaNotification } from './email.service.js';
-import { sendDonationScheduledNotification } from './email.service.js';
+import { sendDonacionConfirmadaNotification, sendDonationScheduledNotification } from './email.service.js';
 import { fechaChilena, hoy, inicioDelDiaEnChile, lunesDeLaSemana } from '../utils/fechas.js';
 
 const usuarioPublico = { select: { rut_usuario: true, nombre_usuario: true } };
@@ -12,7 +11,7 @@ const incluir = { usuario: usuarioPublico, insumos: true, cuenta: cuentaPublica 
 // Desde qué estado se puede pasar a cuáles
 const TRANSICIONES = {
   pendiente: ['agendada', 'confirmada', 'rechazada'],
-  agendada: ['confirmada'],
+  agendada: ['confirmada', 'rechazada'],
   confirmada: [],
   rechazada: [],
 };
@@ -110,7 +109,6 @@ export const createDonacionPresencial = async ({ insumos, ...datos }, usuario, a
 };
 
 // Formulario público: nace pendiente, el estado y el origen los decide el servidor, no el cliente
-// Formulario público: nace pendiente. archivo = req.file de multer (o undefined)
 export const createDonacionWeb = async (datos, archivo) => {
   if (datos.tipo_donacion === 'monetaria') {
     if (!archivo) throw new HttpError(400, 'Adjunta el comprobante de la transferencia (JPG o PNG)');
@@ -182,7 +180,7 @@ export const getDonacionById = async (id) => {
   return donacion;
 };
 
-const CAMPOS_MONETARIOS = ['monto_donacion', 'metodo_pago', 'comprobante_url'];
+const CAMPOS_MONETARIOS = ['monto_donacion'];
 
 // Se puede editar en cualquier estado (el voluntario puede haberse equivocado)
 export const updateDonacion = async (id, datos) => {
@@ -190,16 +188,10 @@ export const updateDonacion = async (id, datos) => {
 
   if (donacion.tipo_donacion === 'insumos') {
     if (CAMPOS_MONETARIOS.some((c) => datos[c] !== undefined)) {
-      throw new HttpError(400, 'Monto, método de pago y comprobante solo aplican a donaciones monetarias');
+      throw new HttpError(400, 'El monto solo aplica a donaciones monetarias');
     }
   } else if (datos.descripcion_insumos !== undefined) {
     throw new HttpError(400, 'La descripción de insumos solo aplica a donaciones de insumos');
-  }
-
-  // Se junta lo guardado con lo nuevo para revisar el resultado final (igual que en turnos)
-  const final = { ...donacion, ...datos };
-  if (final.comprobante_url && final.metodo_pago !== 'transferencia') {
-    throw new HttpError(400, 'El comprobante solo aplica a transferencias');
   }
 
   return prisma.donaciones.update({ where: { id_donacion: id }, data: datos, include: incluir });
@@ -266,16 +258,12 @@ export const confirmarDonacion = async (id, { insumos }, usuario, archivo) => {
   return confirmada;
 };
 
-// Solo las donaciones monetarias pendientes se pueden rechazar.
+
 export const rechazarDonacion = async (id, usuario) => {
   const donacion = await obtenerDonacion(id);
-  if (donacion.tipo_donacion !== 'monetaria') {
-    throw new HttpError(409, 'Solo las donaciones monetarias se pueden rechazar');
-  }
   verificarTransicion(donacion.estado, 'rechazada');
   await verificarPermiso(donacion, usuario);
 
-  // El "where estado" evita que dos voluntarios actúen a la vez (uno confirma y el otro rechaza)
   const { count } = await prisma.donaciones.updateMany({
     where: { id_donacion: id, estado: donacion.estado },
     data: { estado: 'rechazada' },
@@ -331,11 +319,10 @@ export const getEstadisticas = async () => {
     .sort((a, b) => b.cantidad - a.cantidad || b.total - a.total || porNombre(a, b))
     .slice(0, TOP_DONANTES);
 
-  // (todo lo de arriba de getEstadisticas queda igual)
   return { porMonto, porCantidad, semana: await getRecaudacionSemanal() };
 };
 
-// Dinero confirmado desde el lunes 00:00 (hora de Chile) de esta semana hasta ahora
+// Dinero de donaciones confirmadas desde el lunes 00:00 de esta semana hasta ahora
 const getRecaudacionSemanal = async () => {
   const hoyChile = hoy();
   const lunes = lunesDeLaSemana(hoyChile);

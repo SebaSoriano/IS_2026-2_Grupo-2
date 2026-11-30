@@ -1,11 +1,9 @@
 import { useState } from 'react'
+import { describirHoras } from './horas.js'
 
 // quita tildes y mayusculas para que "maximiliano" encuentre a "Maximiliano" y "miercoles" a "Miércoles"
 const normalizar = (texto) =>
   texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-
-const describirHoras = (turno) =>
-  turno.hora_fin ? `${turno.hora_inicio} a ${turno.hora_fin}` : `${turno.hora_inicio} (sin hora de ida)`
 
 // lista de turnos para elegir cual editar o borrar, con un filtro por nombre o dia
 // mensajeVacio se muestra cuando no hay turnos que se puedan elegir

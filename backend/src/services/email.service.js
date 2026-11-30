@@ -245,7 +245,7 @@ const CARGOS = { voluntario: 'voluntario/a', veterinario: 'veterinario/a' };
 // Le avisa al postulante la fecha y hora de su entrevista
 export async function sendEntrevistaAgendada({ correo, nombre, cargo, fechaEntrevista }) {
   // Ej: "martes, 1 de diciembre de 2026, 15:30" (mismo formato que la visita de adopción)
-  const fecha = fechaEntrevista.toLocaleString('es-CL', { dateStyle: 'full', timeStyle: 'short' });
+  const fecha = fechaEntrevista.toLocaleString('es-CL', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Santiago' })
   const textoCargo = CARGOS[cargo] ?? cargo;
   const direccion = process.env.REFUGIO_DIRECCION; // opcional
 

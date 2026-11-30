@@ -13,14 +13,6 @@ const TIPOS_INSUMO = [
   'Otros',
 ]
 
-const ESTADOS_INSUMO = [
-  'Nuevo',
-  'Recién usado',
-  'A medio usar',
-  'Usado',
-  'Vencido',
-]
-
 const normalizarNombre = (texto) =>
   texto.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 

@@ -67,13 +67,6 @@
   color: #a32121;
 }
 
-.adoption-actions-help {
-  width: 164px;
-  margin: 0;
-  color: #536d6e;
-  font-size: 0.875rem;
-}
-
 /* Botones para cambiar de tabla usando el mismo diseño que .donation-vista e .inventory-view-button */
 .adoption-vistas {
   display: flex;

@@ -170,11 +170,6 @@
   margin: 0;
 }
 
-.public-pets__intro .public-pets__note {
-  font-size: 0.9rem;
-  margin-top: 8px;
-}
-
 .public-filters {
   display: flex;
   flex-wrap: wrap;
@@ -447,17 +442,6 @@
   padding: 16px;
 }
 
-.pet-card__badge {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  border-radius: 20px;
-  background: rgba(18, 62, 64, 0.82);
-  color: #fff;
-  font-size: 0.75rem;
-  padding: 6px 10px;
-}
-
 .pet-card__photo-placeholder {
   color: #627776;
   font-size: 0.95rem;
@@ -478,13 +462,6 @@
 
 .pet-card__details {
   padding: 18px 20px 20px;
-}
-
-.pet-card__species {
-  color: #0f7482;
-  font-size: 0.85rem;
-  font-weight: 700;
-  margin: 0 0 6px;
 }
 
 .pet-card__details h3 {

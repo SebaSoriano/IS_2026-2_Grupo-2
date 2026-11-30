@@ -124,11 +124,11 @@ export async function crearSolicitudPublica(datos, archivo) {
 
 // Ingreso manual: el animal es opcional
 export async function crearSolicitudManual(datos) {
-  // Sin animal: solo se guarda el adoptante (la solicitud se crea después con "Ingresar Solicitud")
+  // Sin animal: solo se guarda el adoptante (la solicitud se crea después con "Añadir Solicitud")
   if (datos.id_animal === undefined) {
     return prisma.adoptante.create({ data: datos });
   }
-  // Con animal: adoptante + solicitud "en proceso" + animal "en proceso" (como antes)
+  // Con animal: adoptante + solicitud "en proceso" + animal "en proceso"
   return crearSolicitud(datos, 'en_proceso');
 }
 
@@ -168,7 +168,7 @@ export const actualizarAdoptante = (id_adoptante, datos) =>
     where: { id_adoptante },
     data: datos,
   });
-  
+
 // Inicia un proceso de adopción con un adoptante que ya existe y un animal disponible.
 // La solicitud queda "en proceso" y el animal también.
 export const crearSolicitudExistente = ({ id_adoptante, id_animal }) =>
@@ -200,12 +200,11 @@ export const crearSolicitudExistente = ({ id_adoptante, id_animal }) =>
 // Solicitudes abiertas (pendientes y en proceso), de la más antigua a la más nueva
 export const getSolicitudes = () =>
   prisma.solicitudes_adopcion.findMany({
-    where: { estado: { in: ['pendiente', 'en_proceso'] } },
+    where: { estado: { in: ESTADOS_ABIERTOS } },
     orderBy: { fecha_solicitud: 'asc' },
     include: datosSolicitud,
   });
 
-// Agenda (o cambia) la hora de visita. La solicitud pasa a "en proceso" y el animal también.
 // Agenda (o cambia) la hora de visita. La solicitud pasa a "en proceso" y el animal también.
 // Después le manda un correo al adoptante con la fecha.
 export async function agendarVisita(id_solicitud, fecha_visita) {
@@ -278,7 +277,6 @@ export const rechazarSolicitud = (id_solicitud) =>
     });
   });
 
-
 // Marca la adopción como hecha:
 // 1. el animal pasa a "adoptado" y la solicitud a "adoptada"
 // 2. crea la fila en "adopciones" (fecha de hoy y el usuario que inició sesión)
@@ -317,7 +315,7 @@ export const marcarAdoptado = (id_solicitud, rut_usuario) =>
       where: {
         id_animal: solicitud.id_animal,
         id_solicitud: { not: id_solicitud },
-        estado: { in: ['pendiente', 'en_proceso'] },
+        estado: { in: ESTADOS_ABIERTOS },
       },
       data: { estado: 'rechazada' },
     });
