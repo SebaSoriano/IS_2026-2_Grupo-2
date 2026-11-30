@@ -132,7 +132,7 @@ export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
           value={filtros.edad_min}
           onChange={cambiarCampo}
           min={0}
-          max={filtros.edad_max || 40}
+          max={filtros.edad_max || 20}
         />
       </label>
 
@@ -144,7 +144,7 @@ export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
           value={filtros.edad_max}
           onChange={cambiarCampo}
           min={filtros.edad_min || 0}
-          max={40}
+          max={20}
         />
       </label>
 

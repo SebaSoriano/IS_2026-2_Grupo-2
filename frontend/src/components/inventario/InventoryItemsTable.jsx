@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { descargarInsumosPdf } from '../../services/api.js'
 import { ESTADOS_INSUMO, estadoInsumo, textoEstadoEnvase } from '../../utils/insumos.js'
+import InventoryExportDialog from './InventoryExportDialog.jsx'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -67,13 +69,22 @@ export default function InventoryItemsTable({
   puedeEditar,
   terminandoId,
   onMarcarTerminado,
+  onExportadorChange,
 }) {
   const [sort, setSort] = useState({ key: 'id', direction: 'ascending' })
   const [search, setSearch] = useState('')
   // '' = todos los estados; si no, la clave de un estado (vigente, por_vencer, vencido, agotado)
   const [estadoFiltro, setEstadoFiltro] = useState('')
+  const [exportando, setExportando] = useState(false)
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState('')
   const [pagina, setPagina] = useState(1)
   const normalizedQuery = normalizeSearchValue(search.trim())
+  const tiposInsumo = useMemo(
+    () => [...new Set(insumos.map((insumo) => insumo.tipo_insumo).filter(Boolean))]
+      .sort((primero, segundo) => primero.localeCompare(segundo, 'es')),
+    [insumos],
+  )
 
   const filteredInsumos = insumos.filter((insumo) => {
     if (estadoFiltro && estadoInsumo(insumo).clave !== estadoFiltro) return false
@@ -129,6 +140,29 @@ export default function InventoryItemsTable({
     }))
   }
 
+  const abrirExportacion = useCallback(() => {
+    setErrorExportacion('')
+    setExportDialogOpen(true)
+  }, [])
+
+  const exportarPdf = async (filtros) => {
+    setErrorExportacion('')
+    setExportando(true)
+    try {
+      await descargarInsumosPdf(filtros)
+      setExportDialogOpen(false)
+    } catch (error) {
+      setErrorExportacion(error instanceof Error ? error.message : 'Error desconocido al generar el PDF')
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  useEffect(() => {
+    onExportadorChange?.(abrirExportacion, exportando)
+    return () => onExportadorChange?.(null, false)
+  }, [abrirExportacion, exportando, onExportadorChange])
+
   const totalPaginas = Math.max(1, Math.ceil(sortedInsumos.length / REGISTROS_POR_PAGINA))
   const inicio = (pagina - 1) * REGISTROS_POR_PAGINA
   const insumosPagina = sortedInsumos.slice(inicio, inicio + REGISTROS_POR_PAGINA)
@@ -143,6 +177,7 @@ export default function InventoryItemsTable({
         <span>Buscar insumos</span>
         <input
           type="search"
+          maxLength={255}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -166,6 +201,18 @@ export default function InventoryItemsTable({
           ))}
         </select>
       </label>
+      <InventoryExportDialog
+        isOpen={exportDialogOpen}
+        tiposInsumo={tiposInsumo}
+        estados={ESTADOS_INSUMO}
+        exportando={exportando}
+        error={errorExportacion}
+        onClose={() => {
+          setExportDialogOpen(false)
+          setErrorExportacion('')
+        }}
+        onExport={exportarPdf}
+      />
       <div className="inventory-table-scroll">
         <table className="inventory-table">
           <caption>Insumos registrados en el inventario</caption>
