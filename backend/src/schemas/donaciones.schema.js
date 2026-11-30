@@ -1,10 +1,10 @@
 import { z } from 'zod';
+import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
 
 export const TIPOS_DONACION = ['monetaria', 'insumos'];
 export const METODOS_PAGO = ['efectivo', 'transferencia'];
 export const ESTADOS_DONACION = ['pendiente', 'agendada', 'confirmada', 'rechazada'];
 export const ORIGENES_DONACION = ['presencial', 'web'];
-import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
 
 // Campos que comparten el registro presencial y el web
 const camposDonacion = {
@@ -48,16 +48,14 @@ const insumoDonado = z.object({
 
 const listaInsumos = z.array(insumoDonado).min(1, 'Indica al menos un insumo').max(30).optional();
 
-// POST /api/donaciones/web (formulario público del donante)
-// Un formulario con archivo (multipart) manda todo como texto
+// POST /api/donaciones/web (formulario donacion web)
 const montoDesdeFormulario = z.coerce
   .number({ error: 'Debe ser un número' })
   .int('Debe ser un número entero')
   .positive('Debe ser mayor a 0')
   .max(100_000_000, 'El monto es demasiado alto')
   .optional();
-// POST /api/donaciones (lo registra un voluntario)
-// POST /api/donaciones (lo registra un voluntario). Puede venir como JSON o, con comprobante, como multipart
+// POST /api/donaciones (formulario donacion presencial)
 export const createDonacionPresencialSchema = z
   .object({
     ...camposDonacion,

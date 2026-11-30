@@ -1,8 +1,7 @@
 import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
 import { borrarComprobante, guardarComprobante, rutaComprobante } from '../utils/comprobantes.js';
-import { sendDonacionConfirmadaNotification } from './email.service.js';
-import { sendDonationScheduledNotification } from './email.service.js';
+import { sendDonacionConfirmadaNotification, sendDonationScheduledNotification } from './email.service.js';
 import { fechaChilena, hoy, inicioDelDiaEnChile, lunesDeLaSemana } from '../utils/fechas.js';
 
 const usuarioPublico = { select: { rut_usuario: true, nombre_usuario: true } };
@@ -110,7 +109,6 @@ export const createDonacionPresencial = async ({ insumos, ...datos }, usuario, a
 };
 
 // Formulario público: nace pendiente, el estado y el origen los decide el servidor, no el cliente
-// Formulario público: nace pendiente. archivo = req.file de multer (o undefined)
 export const createDonacionWeb = async (datos, archivo) => {
   if (datos.tipo_donacion === 'monetaria') {
     if (!archivo) throw new HttpError(400, 'Adjunta el comprobante de la transferencia (JPG o PNG)');
@@ -325,11 +323,10 @@ export const getEstadisticas = async () => {
     .sort((a, b) => b.cantidad - a.cantidad || b.total - a.total || porNombre(a, b))
     .slice(0, TOP_DONANTES);
 
-  // (todo lo de arriba de getEstadisticas queda igual)
   return { porMonto, porCantidad, semana: await getRecaudacionSemanal() };
 };
 
-// Dinero confirmado desde el lunes 00:00 (hora de Chile) de esta semana hasta ahora
+// Dinero de donaciones confirmadas desde el lunes 00:00 de esta semana hasta ahora
 const getRecaudacionSemanal = async () => {
   const hoyChile = hoy();
   const lunes = lunesDeLaSemana(hoyChile);
