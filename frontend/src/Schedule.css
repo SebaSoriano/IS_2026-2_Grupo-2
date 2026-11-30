@@ -935,7 +935,7 @@
   border-left: 1px solid #5fb4b1;
 }
 
-/* RUT y nombre: ya no necesitan sticky, su tabla está fuera del scroll */
+/* RUT y nombre: su tabla está fuera del scroll, así que no necesitan sticky */
 .attendance-table .attendance-table__rut,
 .attendance-table .attendance-table__nombre {
   padding: 8px 12px;

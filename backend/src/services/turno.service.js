@@ -1,4 +1,3 @@
-//este import hace que se ocupe una sola instancia
 import prisma from '../config/prisma.js';
 import { usuarioPublico } from './usuario.select.js';
 import { HttpError } from '../middlewares/error.middleware.js';
@@ -7,8 +6,11 @@ import { ROLES } from '../config/roles.js';
 
 const incluirTurno = { usuario: usuarioPublico, dia_semana: true };
 
-// convierte "08:00" en 8 para poder comparar las horas
-const hora = (texto) => Number(texto.slice(0, 2));
+// convierte "08:30" en minutos desde las 00:00 (510) para comparar horas con minutos
+const minutos = (texto) => Number(texto.slice(0, 2)) * 60 + Number(texto.slice(3, 5));
+
+// minuto en que termina el turno; si no hay hora_fin, el turno dura solo su bloque de una hora
+const finDelTurno = (turno) => (turno.hora_fin ? minutos(turno.hora_fin) : minutos(turno.hora_inicio) + 60);
 
 // los turnos de dias que ya pasaron son historial: no se pueden crear, editar ni borrar
 const verificarQueNoEsPasado = (fecha, mensaje) => {
@@ -16,19 +18,15 @@ const verificarQueNoEsPasado = (fecha, mensaje) => {
 };
 
 // un usuario puede tener varios turnos la misma fecha, pero no pueden cruzarse
-// si no hay hora_fin, el turno dura solo su bloque de una hora
-const verificarTraslape = async ({ rut_usuario, fecha, hora_inicio, hora_fin }, idExcluir) => {
+const verificarTraslape = async (turnoNuevo, idExcluir) => {
+    const { rut_usuario, fecha } = turnoNuevo;
     const turnosDelDia = await prisma.turno.findMany({
         where: { rut_usuario, fecha, NOT: { id: idExcluir } },
     });
-    const inicio = hora(hora_inicio);
-    const fin = hora_fin ? hora(hora_fin) : inicio + 1;
+    const inicio = minutos(turnoNuevo.hora_inicio);
+    const fin = finDelTurno(turnoNuevo);
 
-    const seCruza = turnosDelDia.some((turno) => {
-        const otroInicio = hora(turno.hora_inicio);
-        const otroFin = turno.hora_fin ? hora(turno.hora_fin) : otroInicio + 1;
-        return inicio < otroFin && otroInicio < fin;
-    });
+    const seCruza = turnosDelDia.some((turno) => inicio < finDelTurno(turno) && minutos(turno.hora_inicio) < fin);
     if (seCruza) throw new HttpError(409, 'El usuario ya tiene un turno que se cruza con ese horario ese día');
 };
 
@@ -100,21 +98,15 @@ export const eliminarTurno = async (id, sesion) => {
 // la persona registra su llegada con el boton "Llegué" y se guarda la hora (hora_llegada)
 // el boton aparece desde ANTICIPACION_MINUTOS antes del inicio del turno hasta que el turno termina
 // cuenta como "a la hora" si llego hasta TOLERANCIA_MINUTOS despues del inicio
-export const ANTICIPACION_MINUTOS = 10;
-export const TOLERANCIA_MINUTOS = 25;
-
-// convierte "08:30" en minutos desde las 00:00 (510) para comparar horas con minutos
-const minutos = (texto) => Number(texto.slice(0, 2)) * 60 + Number(texto.slice(3, 5));
-
-// minuto en que termina el turno; si no hay hora_fin, el turno dura solo su bloque de una hora
-const finDelTurno = (turno) => (turno.hora_fin ? minutos(turno.hora_fin) : minutos(turno.hora_inicio) + 60);
+const ANTICIPACION_MINUTOS = 10;
+const TOLERANCIA_MINUTOS = 25;
 
 // estado de la asistencia de un turno, se calcula con hora_llegada y la hora actual:
 // - 'a-tiempo': llego hasta TOLERANCIA_MINUTOS despues del inicio
 // - 'tarde': llego despues de la tolerancia
 // - 'ausente': el turno ya termino y no registro llegada
 // - 'pendiente': el turno aun no termina y todavia no registra llegada
-export const estadoAsistencia = (turno, ahora = ahoraEnChile()) => {
+const estadoAsistencia = (turno, ahora = ahoraEnChile()) => {
     if (turno.hora_llegada) {
         return minutos(turno.hora_llegada) <= minutos(turno.hora_inicio) + TOLERANCIA_MINUTOS ? 'a-tiempo' : 'tarde';
     }

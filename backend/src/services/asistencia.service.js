@@ -1,4 +1,3 @@
-//este import hace que se ocupe una sola instancia
 import prisma from '../config/prisma.js';
 import { conEstado } from './turno.service.js';
 import { ahoraEnChile } from '../utils/fechas.js';
