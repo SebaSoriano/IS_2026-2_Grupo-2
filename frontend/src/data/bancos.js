@@ -11,5 +11,5 @@ export const BANCOS_CHILE = [
   'Banco Falabella',
   'Banco Internacional',
   'Banco Ripley',
-  'Bnco Mercado Pago'
+  'Banco Mercado Pago'
 ]
