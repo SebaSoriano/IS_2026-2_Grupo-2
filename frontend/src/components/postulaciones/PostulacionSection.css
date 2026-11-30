@@ -1,18 +1,14 @@
-/* Pestaña Postulaciones: no tiene botones a la izquierda, así que la tabla usa todo el ancho.
-   La barra de vistas, la tabla y el detalle usan las clases de Donaciones (DonationSection.css)
-   y de Inventario (inventory-table...) */
 .section-area--postulaciones:not([hidden]) {
   box-sizing: border-box;
   padding: 30px 16px;
 }
 
-/* Colores de cada estado (se suman a la clase donation-badge) */
+/* Colores de estados */
 .postulacion-badge--pendiente { background: #fff1c9; color: #7a5300; }
 .postulacion-badge--entrevista_agendada { background: #d6e8ff; color: #1d4f91; }
 .postulacion-badge--aceptada { background: #d4f1de; color: #176b3a; }
 .postulacion-badge--rechazada { background: #fbd9d5; color: #8a1f14; }
 
-/* Mensaje de éxito o error arriba de la tabla */
 .postulacion-mensaje {
   margin: 0 0 12px;
   font-weight: 700;
@@ -21,9 +17,16 @@
 .postulacion-mensaje--exito { color: #176b3a; }
 .postulacion-mensaje--error { color: #a32121; }
 
-/* La motivación respeta los saltos de línea que escribió el postulante */
 .postulacion-motivacion {
   margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+.donation-filtros .postulacion-filtros__estado select {
+  width: 190px;
+}
+
+.donation-filtros .postulacion-filtros__pestanas {
+  align-self: center;
 }

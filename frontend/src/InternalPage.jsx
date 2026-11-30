@@ -10,7 +10,6 @@ import VolunteerSection from './components/signup/VolunteerSection.jsx'
 import DonationSection from './components/donaciones/DonationSection.jsx'
 import SesionUsuario from './components/SesionUsuario.jsx'
 import { usePermisos } from './sesion/sesion.js'
-import PostulacionSection from './components/postulaciones/PostulacionSection.jsx'
 import { ROLES } from './data/permisos.js'
 // cada seccion usa su path si lo tiene (ej: horario en /intranet/horario), si no /<id>
 const sectionPath = (section) => section.path ?? `/${section.id}`
@@ -202,9 +201,6 @@ export default function InternalPage({ usuario }) {
           )}
           {section.id === 'donaciones' && activeSection === 'donaciones' && (
             <DonationSection />
-          )}
-          {section.id=== 'postulaciones'&&activeSection=== 'postulaciones' &&(
-            <PostulacionSection/>
           )}
         </section>
       ))}

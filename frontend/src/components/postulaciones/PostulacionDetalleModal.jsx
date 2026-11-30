@@ -4,7 +4,7 @@ import { CARGOS_POSTULACION, ESTADOS_POSTULACION } from '../../data/estados.js'
 // usa los estilos del detalle de donaciones (donation-detalle, donation-badge)
 import '../donaciones/DonationSection.css'
 import './PostulacionSection.css'
-import { ESTADOS_ABIERTOS, formatearFecha, formatearFechaHora } from './PostulacionFormato.js'
+import { ESTADOS_ABIERTOS, formatearDia, formatearFecha, formatearFechaHora } from './PostulacionFormato.js'
 
 // Etiqueta de color con el estado (los colores están en PostulacionSection.css)
 export function EstadoPostulacion({ estado }) {
@@ -39,13 +39,13 @@ export default function PostulacionDetalleModal({ postulacion, onClose, onAccion
       <dl className="donation-detalle">
         <Dato etiqueta="Cargo">{CARGOS_POSTULACION[postulacion.cargo] ?? postulacion.cargo}</Dato>
         <Dato etiqueta="Estado"><EstadoPostulacion estado={postulacion.estado} /></Dato>
-        <Dato etiqueta="Fecha de postulación">{formatearFecha(postulacion.fecha_postulacion)}</Dato>
+        <Dato etiqueta="Fecha de postulación">{formatearDia(postulacion.fecha_postulacion)}</Dato>
         <Dato etiqueta="RUT">{postulacion.rut_postulante}</Dato>
         <Dato etiqueta="Correo">{postulacion.correo}</Dato>
         <Dato etiqueta="Teléfono">{postulacion.telefono}</Dato>
         <Dato etiqueta="Fecha de nacimiento">{formatearFecha(postulacion.fecha_nacimiento)}</Dato>
         <Dato etiqueta="Entrevista">{formatearFechaHora(postulacion.fecha_entrevista)}</Dato>
-        {!abierta && <Dato etiqueta="Resuelta el">{formatearFecha(postulacion.fecha_resolucion)}</Dato>}
+        {!abierta && <Dato etiqueta="Resuelta el">{formatearDia(postulacion.fecha_resolucion)}</Dato>}
         <Dato etiqueta="Currículum">
           {postulacion.cv ? (
             <a href={urlCv(postulacion.id_postulacion)} target="_blank" rel="noreferrer">
