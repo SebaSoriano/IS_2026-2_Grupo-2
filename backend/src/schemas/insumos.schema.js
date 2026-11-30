@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { hoy } from '../utils/fechas.js';
+import { contieneLetra } from '../utils/texto.js';
 
 const fecha = z.string()
   .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Debe ser una fecha válida')
@@ -87,12 +88,17 @@ const insumoSchema = z.object({
   marca: z.string()
     .trim()
     .max(100, 'marca no puede superar 100 caracteres')
+    .transform((value) => value || null)
+    .refine((value) => value === null || contieneLetra(value), 'marca debe contener al menos una letra')
     .nullable()
     .optional(),
   fecha_ingreso: fecha,
   fecha_vencimiento: fechaVencimiento.nullable().optional(),
   descripcion: z.string()
+    .trim()
     .max(255, 'descripcion no puede superar 255 caracteres')
+    .transform((value) => value || null)
+    .refine((value) => value === null || contieneLetra(value), 'descripcion debe contener al menos una letra')
     .nullable()
     .optional(),
   cantidad: z.number()

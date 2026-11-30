@@ -24,6 +24,8 @@ const ESTADOS_INSUMO = [
 const normalizarNombre = (texto) =>
   texto.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
+const contieneLetra = (texto) => /\p{L}/u.test(texto)
+
 function claveProducto(insumo) {
   return JSON.stringify([
     normalizarNombre(insumo.tipo_insumo ?? ''),
@@ -190,8 +192,21 @@ export default function InventoryForm({
     }))
   }
 
+  const updateTextField = (name, value) => {
+    setForm((currentForm) => ({ ...currentForm, [name]: value }))
+    setFormErrors((currentErrors) => ({ ...currentErrors, [name]: '' }))
+  }
+
   const agregarMarca = async () => {
     const nombre = form.marca.trim()
+    if (!contieneLetra(nombre)) {
+      setFormErrors((currentErrors) => ({
+        ...currentErrors,
+        marca: 'Debe contener al menos una letra',
+      }))
+      return
+    }
+
     const confirmado = window.confirm(`Se agregará la marca: ${nombre}`)
     if (!confirmado) return
 
@@ -217,6 +232,20 @@ export default function InventoryForm({
     event.preventDefault()
     setFormErrors({})
     setFormError('')
+
+    const errorsByField = {}
+    if (form.marca.trim() && !contieneLetra(form.marca)) {
+      errorsByField.marca = 'Debe contener al menos una letra'
+    }
+    if (form.descripcion.trim() && !contieneLetra(form.descripcion)) {
+      errorsByField.descripcion = 'Debe contener al menos una letra'
+    }
+    if (Object.keys(errorsByField).length > 0) {
+      setFormErrors(errorsByField)
+      setFormError('Revisa los campos marcados.')
+      return
+    }
+
     setIsSubmitting(true)
 
     const payload = {
@@ -392,10 +421,11 @@ export default function InventoryForm({
             name="marca"
             opciones={opcionesMarcas}
             texto={form.marca}
-            onCambiarTexto={(texto) => setForm((currentForm) => ({ ...currentForm, marca: texto }))}
-            onElegir={(opcion) => setForm((currentForm) => ({ ...currentForm, marca: opcion.texto }))}
+            onCambiarTexto={(texto) => updateTextField('marca', texto)}
+            onElegir={(opcion) => updateTextField('marca', opcion.texto)}
             placeholder="Escribe o busca una marca"
             maxLength={100}
+            error={formErrors.marca}
             extra={
               <button
                 className="inventory-form-add-brand"
@@ -416,9 +446,6 @@ export default function InventoryForm({
             <span className="inventory-form-error">
               No se pudieron cargar las marcas: {errorMarcas}
             </span>
-          )}
-          {formErrors.marca && (
-            <span className="inventory-form-error">{formErrors.marca}</span>
           )}
         </label>
 
@@ -485,7 +512,7 @@ export default function InventoryForm({
             name="descripcion"
             opciones={opcionesDescripciones}
             texto={form.descripcion}
-            onCambiarTexto={(texto) => setForm((currentForm) => ({ ...currentForm, descripcion: texto }))}
+            onCambiarTexto={(texto) => updateTextField('descripcion', texto)}
             onElegir={(opcion) => {
               const producto = productosExistentes.find((item) => item.id === opcion.valor)
               if (!producto) return
@@ -505,11 +532,6 @@ export default function InventoryForm({
             error={formErrors.descripcion}
             label="Descripción"
           />
-          {formErrors.descripcion && (
-            <span className="inventory-form-error">
-              {formErrors.descripcion}
-            </span>
-          )}
         </label>
 
         {lotesCoincidentes.length > 0 && (
