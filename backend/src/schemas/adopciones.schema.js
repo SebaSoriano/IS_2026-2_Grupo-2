@@ -27,7 +27,7 @@ export const solicitudAdopcionSchema = adoptanteSchema.extend({
 // POST /api/adopciones/solicitudes/manual (intranet)
 // Adoptante + animal OPCIONAL: si no viene, solo se registra la persona
 export const ingresoManualSchema = adoptanteSchema.extend({
-    id_animal: z.coerce.number().int().positive('Debe elegir un animal').max(MAX_ID, 'El id no es válido'),
+    id_animal: z.coerce.number().int().positive('Debe elegir un animal').max(MAX_ID, 'El id no es válido').optional(),
 });
 
 // PUT /api/adopciones/adoptantes/:id (solo Admin)
