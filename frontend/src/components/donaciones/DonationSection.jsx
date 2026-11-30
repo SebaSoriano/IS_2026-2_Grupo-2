@@ -76,7 +76,6 @@ const COLUMNAS = {
   ],
 }
 
-
 export default function DonationSection() {
   const usuario = useSesion()
   const { puedeAgregar } = usePermisos()
@@ -84,18 +83,18 @@ export default function DonationSection() {
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [vista, setVista] = useState('monetaria')
- const [filtros, setFiltros] = useState(FILTROS_VACIOS)
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const [versionFechas, setVersionFechas] = useState(0)
   
-  // cada vez que cambia este número se vuelve a pedir la lista (después de agendar o confirmar)
+  // cada vez que cambia este número se vuelve a pedir la lista
   const [recarga, setRecarga] = useState(0)
-  // acción en curso: null, o { tipo: 'agendar' | 'confirmar' | 'editar' | 'eliminar', donacion }
+  // acción en curso: null o  tipo: 'agendar' | 'confirmar' | 'editar' | 'eliminar'| 'rechazar', donacion 
   const [accion, setAccion] = useState(null)
   // donación abierta en el modal de detalle (null si no hay ninguna)
-const [detalle, setDetalle] = useState(null)
+  const [detalle, setDetalle] = useState(null)
   // true mientras está abierto el pop-up de registrar una donación presencial
   const [registrando, setRegistrando] = useState(false)
-    // true mientras está abierto el pop-up de cuentas bancarias (solo Admin)
+  // true mientras está abierto el pop-up de cuentas bancarias (solo Admin)
   const [gestionandoCuentas, setGestionandoCuentas] = useState(false)
   // solo Admin edita y elimina
   const administrar = usuario.rol === ROLES.ADMIN
@@ -103,7 +102,7 @@ const [detalle, setDetalle] = useState(null)
   const [seleccionadas, setSeleccionadas] = useState(() => new Set())
 
   useEffect(() => {
-  // las estadísticas traen sus propios datos: no hay lista que pedir
+    // las estadísticas traen sus propios datos
     if (vista === 'estadisticas') return
 
     let esVigente = true
@@ -139,7 +138,6 @@ const [detalle, setDetalle] = useState(null)
   }
 
   const cambiarFiltro = (clave, valor) => {
-    // CampoFecha avisa en cada tecla (con '' mientras la fecha está incompleta): si no cambió nada, no se recarga
     if (filtros[clave] === valor) return
     setStatus('loading')
     setFiltros((actuales) => ({ ...actuales, [clave]: valor }))
@@ -360,7 +358,6 @@ const [detalle, setDetalle] = useState(null)
               </table>
             </div>
           )}
-          {/* aquí siguen, sin cambios, los {accion?.tipo === ... && <Modal />} y {registrando && ...} */}
           {accion?.tipo === 'agendar' && (
             <DonationAgendarModal donacion={accion.donacion} onClose={cerrarAccion} onListo={accionTerminada} />
             )}

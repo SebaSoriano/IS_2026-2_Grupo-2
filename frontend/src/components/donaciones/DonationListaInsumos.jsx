@@ -1,15 +1,7 @@
 import { Campo } from './DonationFormPartes.jsx'
 import './DonationForm.css'
 import { hoyIso } from '../../utils/fechas.js'
-
-const TIPOS_INSUMO = [
-  'Alimentación',
-  'Higiene y aseo',
-  'Salud',
-  'Limpieza',
-  'Accesorios y juguetes',
-  'Otros',
-]
+import { CATEGORIAS_INSUMO } from '../../data/categoriasInsumo.js'
 
 // Dibuja la lista de insumos. "lista" es lo que devuelve useListaInsumos()
 export default function DonationListaInsumos({ lista }) {
@@ -28,7 +20,7 @@ export default function DonationListaInsumos({ lista }) {
               required
             >
               <option value="">Elige un tipo</option>
-              {TIPOS_INSUMO.map((tipo) => (
+              {CATEGORIAS_INSUMO.map((tipo) => (
                 <option key={tipo} value={tipo}>{tipo}</option>
               ))}
             </select>
@@ -53,7 +45,7 @@ export default function DonationListaInsumos({ lista }) {
               onChange={(event) => cambiar(indice, 'descripcion', event.target.value)}
             />
           </Campo>
-          
+
           <Campo etiqueta="Vencimiento (opcional)">
             <input
               type="date"
