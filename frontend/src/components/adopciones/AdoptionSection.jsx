@@ -293,23 +293,25 @@ export default function AdoptionSection() {
       </div>
 
       <div className="historial-contenido adoption-table-container" aria-busy={estado === 'cargando'}>
-        {/* Botones para cambiar de vista, arriba a la derecha de la tabla */}
-        <div className="historial-filtros__vistas adopcion-vistas" role="group" aria-label="Tipo de vista">
+        {/* Botones para cambiar de tabla, con el mismo diseño que Donaciones e Inventario:
+            una fila de botones a la izquierda, arriba de la tabla.
+            aria-pressed marca el botón activo (el CSS lo pinta relleno). */}
+        <div className="adoption-vistas" role="group" aria-label="Vistas de adopción">
           <button
-            className="historial-filtros__vista"
+            className="adoption-vista"
             type="button"
             aria-pressed={vista === 'solicitudes'}
             onClick={() => cambiarVista('solicitudes')}
           >
-            ☰ Solicitudes
+            Solicitudes abiertas
           </button>
           <button
-            className="historial-filtros__vista"
+            className="adoption-vista"
             type="button"
             aria-pressed={vista === 'historial'}
             onClick={() => cambiarVista('historial')}
           >
-            ✓ Adopciones Registradas
+            Adopciones registradas
           </button>
         </div>
 

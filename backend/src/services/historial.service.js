@@ -2,6 +2,7 @@ import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
 import { ROLES } from '../config/roles.js';
 import { isLowStock, sendLowStockNotification } from './email.service.js';
+import { estaVencido, fechaChilena } from '../utils/fechas.js';
 
 // datos del animal que se adjuntan a cada registro médico.
 const animalResumen = { select: { id_animal: true, nombre_animal: true, especie_animal: true } };
@@ -163,9 +164,10 @@ const verificarAnimal = async (id_animal) => {
 const textoUnidad = (unidad_medida) => (unidad_medida === 'unidad' ? 'unidades' : unidad_medida);
 
 // Descuenta "cantidad" de un insumo del inventario, usando la transacción "tx".
+// Un insumo dado de baja ya salió del inventario, por eso el where solo descuenta de los insumos activos.
 const descontarDelInventario = async (tx, id_insumo, cantidad) => {
   const { count } = await tx.insumo.updateMany({
-    where: { id: id_insumo, cantidad: { gte: cantidad } },
+    where: { id: id_insumo, dado_de_baja_en: null, cantidad: { gte: cantidad } },
     data: { cantidad: { decrement: cantidad } },
   });
 
@@ -176,6 +178,9 @@ const descontarDelInventario = async (tx, id_insumo, cantidad) => {
   if (count === 0) {
     if (!insumo) throw new HttpError(400, `El insumo con id ${id_insumo} no existe en el inventario`);
     const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+    if (insumo.dado_de_baja_en) {
+      throw new HttpError(409, `"${nombre}" fue dado de baja del inventario: no se puede usar más de lo que ya estaba registrado`);
+    }
     const unidad = textoUnidad(insumo.unidad_medida);
     throw new HttpError(
       409,
@@ -189,22 +194,49 @@ const descontarDelInventario = async (tx, id_insumo, cantidad) => {
 // Suma "cantidad" de un insumo al inventario
 // Se usa cuando al modificar un registro se baja la cantidad usada o se quita un insumo,
 // y cuando se elimina un registro médico.
-const devolverAlInventario = (tx, id_insumo, cantidad) =>
-  tx.insumo.update({
-    where: { id: id_insumo },
+// Si el insumo fue dado de baja no se le devuelve nada: ya salió del inventario
+// y su stock quedó en 0 a propósito
+const devolverAlInventario = async (tx, id_insumo, cantidad) => {
+  const { count } = await tx.insumo.updateMany({
+    where: { id: id_insumo, dado_de_baja_en: null },
     data: { cantidad: { increment: cantidad } },
   });
+  return count > 0;
+};
+
+// Revisa que un insumo vencido o dado de baja no se use MÁS de lo que el registro ya tenía guardado.
+const verificarUsoPermitido = (insumo, cantidad, anterior) => {
+  const vencido = estaVencido(insumo.fecha_vencimiento);
+  if (!vencido && !insumo.dado_de_baja_en) return;
+
+  const esNuevo = anterior === undefined;
+  const aumenta = !esNuevo && cantidad != null && cantidad > (anterior.cantidad ?? 0);
+  if (!esNuevo && !aumenta) return;
+
+  const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+  const motivo = vencido
+    ? `está vencido (venció el ${fechaChilena(insumo.fecha_vencimiento)})`
+    : 'fue dado de baja del inventario';
+  throw new HttpError(
+    409,
+    esNuevo
+      ? `"${nombre}" ${motivo}: no se puede agregar a este registro`
+      : `"${nombre}" ${motivo}: no se puede aumentar la cantidad usada (este registro tenía ${anterior.cantidad})`,
+  );
+};
 
 // Revisa la lista de insumos que llegó del formulario contra la tabla Insumo y la deja lista para guardar.
 // Se necesita consultar la base de datos porque el schema no sabe de qué tipo es cada insumo:
-const prepararInsumos = async (tx, insumos) => {
+const prepararInsumos = async (tx, insumos, anteriores = []) => {
   // "in" trae de una vez todos los insumos cuyos id estén en la lista
   const filas = await tx.insumo.findMany({ where: { id: { in: insumos.map((uso) => uso.id_insumo) } } });
   const insumoPorId = new Map(filas.map((insumo) => [insumo.id, insumo]));
+  const usoAnterior = new Map(anteriores.map((uso) => [uso.id_insumo, uso]));
 
   const usados = insumos.map(({ id_insumo, cantidad, envase_terminado = false }) => {
     const insumo = insumoPorId.get(id_insumo);
     if (!insumo) throw new HttpError(400, `El insumo con id ${id_insumo} no existe en el inventario`);
+    verificarUsoPermitido(insumo, insumo.tipo_control === 'estado' ? null : cantidad, usoAnterior.get(id_insumo));
     if (insumo.tipo_control === 'estado') return { id_insumo, cantidad: null, envase_terminado };
     // un insumo contable (gasas, jeringas) no tiene envase que se termine: su stock ya baja con la cantidad
     if (envase_terminado) {
@@ -284,17 +316,21 @@ const actualizarEnvasesTerminados = async (tx, anteriores, nuevos) => {
     if (terminadosAhora.has(id_insumo)) continue; // sigue marcado, no hay nada que devolver
 
     const insumo = await tx.insumo.findUnique({ where: { id: id_insumo } });
+    // Un insumo dado de baja ya salió del inventario
+    if (insumo.dado_de_baja_en) continue;
     // El envase que vuelve es el que se estaba usando, así que el insumo queda "abierto".
     // La fecha de apertura original se borró al terminarlo; si no hay otro envase abierto
     // (que tendría su propia fecha) se anota la fecha de hoy.
-    await tx.insumo.update({
-      where: { id: id_insumo },
+    // dado_de_baja_en: null en el where en ese caso count es 0 y no se anota la devolución
+    const { count } = await tx.insumo.updateMany({
+      where: { id: id_insumo, dado_de_baja_en: null },
       data: {
         cantidad: { increment: 1 },
         estado_envase: 'abierto',
         fecha_apertura: insumo.fecha_apertura ?? new Date(),
       },
     });
+    if (count === 0) continue;
     movimientos.push({ id_insumo, tipo: 'devolucion', cantidad: 1, detalle: 'Envase devuelto (no se había terminado)' });
   }
 
@@ -332,9 +368,10 @@ const ajustarInventario = async (tx, anteriores, nuevos) => {
         insumosConStockBajo.push(insumo);
       }
     } else if (diferencia < 0) {
-      // -diferencia convierte el -1 del ejemplo en 1 que se devuelve
-      await devolverAlInventario(tx, id_insumo, -diferencia);
-      movimientos.push({ id_insumo, tipo: 'devolucion', cantidad: -diferencia });
+      // -diferencia convierte el -1 del ejemplo en 1 que se devuelve.
+      // Si el insumo está dado de baja no se devuelve nada, y entonces tampoco se anota el movimiento.
+      const devuelto = await devolverAlInventario(tx, id_insumo, -diferencia);
+      if (devuelto) movimientos.push({ id_insumo, tipo: 'devolucion', cantidad: -diferencia });
     }
   }
 
@@ -416,9 +453,10 @@ export const updateHistorial = async (id, { insumos, ...datos }, rut_usuario) =>
     let insumosConStockBajo = [];
 
     if (insumos !== undefined) {
-      const { usados, insumoPorId } = await prepararInsumos(tx, insumos);
-      // lo que el registro tenía guardado antes de este cambio
+      // lo que el registro tenía guardado antes de este cambio. Se lee primero porque
+      // prepararInsumos lo necesita para saber si un insumo vencido se está agregando o aumentando
       const anteriores = await tx.historial_insumo.findMany({ where: { id_historial: id } });
+      const { usados, insumoPorId } = await prepararInsumos(tx, insumos, anteriores);
       ({ movimientos, insumosConStockBajo } = await ajustarInventario(tx, anteriores, usados));
       await abrirEnvases(tx, anteriores, usados, insumoPorId);
       const envases = await actualizarEnvasesTerminados(tx, anteriores, usados);
@@ -449,6 +487,7 @@ export const updateHistorial = async (id, { insumos, ...datos }, rut_usuario) =>
 
 // elimina un registro médico y devuelve al inventario todo lo que había usado,
 // incluidos los envases que se habían marcado como terminados con este registro.
+// Los insumos dados de baja no reciben devolución (ver devolverAlInventario), pero el registro se elimina igual.
 export const deleteHistorial = (id, rut_usuario) =>
   prisma.$transaction(async (tx) => {
     const registro = await tx.historial_medico.findUnique({
