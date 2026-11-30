@@ -3,13 +3,13 @@ import { aceptarPostulacion, getPostulaciones, rechazarPostulacion } from '../..
 import { CARGOS_POSTULACION } from '../../data/estados.js'
 import EntrevistaForm from './EntrevistaForm.jsx'
 import PostulacionDetalleModal, { EstadoPostulacion } from './PostulacionDetalleModal.jsx'
-import { ESTADOS_ABIERTOS, formatearFecha, formatearFechaHora } from './PostulacionFormato.js'
+import { filtrarPostulaciones, formatearDia, formatearFechaHora } from './PostulacionFormato.js'
 import '../donaciones/DonationSection.css'
 import './PostulacionSection.css'
 
 // La vista de postulaciones dentro de la seccion de voluntarios solamente la ve Admin
 // En la tabla va solo lo principal; al hacer click en una fila se abre el detalle con las acciones.
-export default function PostulacionSection({ vista = 'revision' }) {
+export default function PostulacionSection({ vista = 'revision', filtros }) {
   const [postulaciones, setPostulaciones] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [errorCarga, setErrorCarga] = useState('')
@@ -32,11 +32,8 @@ export default function PostulacionSection({ vista = 'revision' }) {
       })
   }, [])
 
-  const visibles = postulaciones.filter((postulacion) =>
-    vista === 'revision'
-      ? ESTADOS_ABIERTOS.includes(postulacion.estado)
-      : !ESTADOS_ABIERTOS.includes(postulacion.estado),
-  )
+  const visibles = filtrarPostulaciones(postulaciones, vista, filtros)
+  const hayFiltros = Object.values(filtros).some(Boolean)
 
   async function recargar(texto, tipo = 'exito') {
     try {
@@ -137,7 +134,11 @@ export default function PostulacionSection({ vista = 'revision' }) {
                 {visibles.length === 0 ? (
                   <tr>
                     <td className="inventory-empty" colSpan={5}>
-                      {vista === 'revision' ? 'No hay postulaciones en revisión.' : 'Todavía no hay postulaciones resueltas.'}
+                      {hayFiltros
+                        ? 'No hay postulaciones que coincidan con los filtros.'
+                        : vista === 'revision'
+                          ? 'No hay postulaciones en revisión.'
+                          : 'Todavía no hay postulaciones resueltas.'}
                     </td>
                   </tr>
                 ) : (
@@ -154,11 +155,11 @@ export default function PostulacionSection({ vista = 'revision' }) {
                         </button>
                       </td>
                       <td>{CARGOS_POSTULACION[p.cargo] ?? p.cargo}</td>
-                      <td>{formatearFecha(p.fecha_postulacion)}</td>
+                      <td>{formatearDia(p.fecha_postulacion)}</td>
                       <td>
                         {vista === 'revision'
                           ? formatearFechaHora(p.fecha_entrevista)
-                          : formatearFecha(p.fecha_resolucion)}
+                          : formatearDia(p.fecha_resolucion)}
                       </td>
                       <td><EstadoPostulacion estado={p.estado} /></td>
                     </tr>

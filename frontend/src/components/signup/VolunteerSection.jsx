@@ -3,8 +3,11 @@ import { eliminarUsuario, getUsuarios } from '../../services/api.js'
 import { nombreDelRol } from '../../data/roles.js'
 import VolunteerForm from './VolunteerForm.jsx'
 import PostulacionSection from '../postulaciones/PostulacionSection.jsx'
+import PostulacionFiltros from '../postulaciones/PostulacionFiltros.jsx'
+import { FILTROS_POSTULACION_VACIOS } from '../postulaciones/PostulacionFormato.js'
 import '../historialMedico/HistorialSection.css'
 import '../inventario/InventorySection.css'
+import '../donaciones/DonationSection.css'
 import './VolunteerSection.css'
 import { usePermisos } from '../../sesion/sesion.js'
 
@@ -14,8 +17,8 @@ const VISTAS = [
   { clave: 'postulaciones', etiqueta: 'Postulaciones' },
 ]
 
-// Botones de filros de la vista de postulacion
-const FILTROS_POSTULACION = [
+// Botones de filtro 'en revision' o 'historial'
+const PESTANAS_POSTULACION = [
   { clave: 'revision', etiqueta: 'En revisión' },
   { clave: 'historial', etiqueta: 'Historial' },
 ]
@@ -40,8 +43,12 @@ export default function VolunteerSection() {
   const [mensaje, setMensaje] = useState(null)
   // 'voluntarios' o 'postulaciones'
   const [vista, setVista] = useState('voluntarios')
-  // filtro de postulaciones: 'revision' o 'historial'
-  const [filtroPostulacion, setFiltroPostulacion] = useState('revision')
+  // pestaña de postulaciones: 'revision' o 'historial'
+  const [pestana, setPestana] = useState('revision')
+  // filtros de postulaciones: estado y rango de fechas en que llegaron
+  const [filtros, setFiltros] = useState(FILTROS_POSTULACION_VACIOS)
+  // cambia al limpiar, para vaciar los campos de fecha (igual que en Donaciones)
+  const [versionFechas, setVersionFechas] = useState(0)
 
   // Cargar los voluntarios al entrar a la pestaña
   useEffect(() => {
@@ -61,6 +68,20 @@ export default function VolunteerSection() {
   function cambiarVista(nuevaVista) {
     setVista(nuevaVista)
     setMensaje(null)
+  }
+
+  function cambiarPestana(nueva) {
+    setPestana(nueva)
+    setFiltros((actuales) => ({ ...actuales, estado: '' }))
+  }
+
+  function cambiarFiltro(clave, valor) {
+    setFiltros((actuales) => ({ ...actuales, [clave]: valor }))
+  }
+
+  function limpiarFiltros() {
+    setFiltros(FILTROS_POSTULACION_VACIOS)
+    setVersionFechas((n) => n + 1)
   }
 
   function abrirCrear() {
@@ -153,11 +174,9 @@ export default function VolunteerSection() {
 
       {/* la sección es una grilla de 2 columnas (botones | contenido): el contenido va en un solo bloque */}
       <div className="volunteer-contenido">
-        {/* misma cajita de filtros que Historial médico, Animales y Donaciones.
-            Solo el Admin la ve, porque es el único que puede revisar postulaciones */}
         {puedeGestionarUsuarios && (
-          <div className="historial-filtros volunteer-filtros" role="search" aria-label="Filtrar voluntarios">
-            <div className="inventory-views volunteer-filtros__vistas" role="group" aria-label="Vista de voluntarios">
+          <div className="historial-filtros donation-filtros" role="search" aria-label="Filtrar voluntarios">
+            <div className="inventory-views donation-filtros__vistas" role="group" aria-label="Vista de voluntarios">
               {VISTAS.map(({ clave, etiqueta }) => (
                 <button
                   key={clave}
@@ -170,25 +189,39 @@ export default function VolunteerSection() {
                 </button>
               ))}
             </div>
-            {vista === 'postulaciones' && (
-              <div className="historial-filtros__vistas" role="group" aria-label="Filtrar postulaciones">
-                {FILTROS_POSTULACION.map(({ clave, etiqueta }) => (
-                  <button
-                    key={clave}
-                    type="button"
-                    className="historial-filtros__vista"
-                    aria-pressed={filtroPostulacion === clave}
-                    onClick={() => setFiltroPostulacion(clave)}
-                  >
-                    {etiqueta}
-                  </button>
-                ))}
-              </div>
-            )}
+
+            {/* en la vista Voluntarios los filtros y los botones de la derecha se esconden,
+                pero guardan su lugar para que la cajita no cambie de tamaño */}
+            <PostulacionFiltros
+              pestana={pestana}
+              filtros={filtros}
+              onCambiar={cambiarFiltro}
+              onLimpiar={limpiarFiltros}
+              versionFechas={versionFechas}
+              oculto={vista !== 'postulaciones'}
+            />
+            <div
+              className={`historial-filtros__vistas postulacion-filtros__pestanas${vista !== 'postulaciones' ? ' donation-filtros__campos--oculto' : ''}`}
+              role="group"
+              aria-label="Pestaña de postulaciones"
+              aria-hidden={vista !== 'postulaciones'}
+            >
+              {PESTANAS_POSTULACION.map(({ clave, etiqueta }) => (
+                <button
+                  key={clave}
+                  type="button"
+                  className="historial-filtros__vista"
+                  aria-pressed={pestana === clave}
+                  onClick={() => cambiarPestana(clave)}
+                >
+                  {etiqueta}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {vista === 'postulaciones' && <PostulacionSection vista={filtroPostulacion} />}
+        {vista === 'postulaciones' && <PostulacionSection vista={pestana} filtros={filtros} />}
 
         {vista === 'voluntarios' && (
           <div className="volunteer-table-container" aria-busy={estado === 'cargando'}>
