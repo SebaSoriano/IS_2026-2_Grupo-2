@@ -6,8 +6,6 @@ export const ESTADOS_DONACION = ['pendiente', 'agendada', 'confirmada', 'rechaza
 export const ORIGENES_DONACION = ['presencial', 'web'];
 import { tipoInsumo, fechaVencimiento } from './insumos.schema.js';
 
-export const rut = z.string().trim().regex(/^\d{7,8}-[\dkK]$/, 'Debe ser un RUT con formato 12345678-9');
-
 // Campos que comparten el registro presencial y el web
 const camposDonacion = {
   tipo_donacion: z.enum(TIPOS_DONACION, { error: `Debe ser uno de: ${TIPOS_DONACION.join(', ')}` }),
