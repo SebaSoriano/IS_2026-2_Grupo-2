@@ -8,6 +8,7 @@ import InventoryItemsTable from './InventoryItemsTable.jsx'
 import InventoryMovimientos from './InventoryMovimientos.jsx'
 import ConsumoDiarioForm from './ConsumoDiarioForm.jsx'
 import InventoryConsumosDiarios from './InventoryConsumosDiarios.jsx'
+import '../historialMedico/HistorialSection.css'
 import './InventorySection.css'
 
 export default function InventorySection({

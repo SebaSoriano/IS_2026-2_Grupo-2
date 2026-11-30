@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { descargarInsumosPdf } from '../../services/api.js'
 import { ESTADOS_INSUMO, estadoInsumo, textoEstadoEnvase } from '../../utils/insumos.js'
+import { CATEGORIAS_INSUMO } from '../../data/categoriasInsumo.js'
+import CampoFecha from '../fecha/CampoFecha.jsx'
 import InventoryExportDialog from './InventoryExportDialog.jsx'
 
 function formatDate(value) {
@@ -25,15 +27,6 @@ function getInsumoSortValue(insumo, key) {
   }
 
   return value ?? null
-}
-
-function normalizeSearchValue(value) {
-  if (value == null) return ''
-
-  return String(value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('es')
 }
 
 function SortableHeader({ activeSort, label, onSort, sortKey }) {
@@ -72,14 +65,16 @@ export default function InventoryItemsTable({
   onExportadorChange,
 }) {
   const [sort, setSort] = useState({ key: 'id', direction: 'ascending' })
-  const [search, setSearch] = useState('')
+  const [categoriaFiltro, setCategoriaFiltro] = useState('')
   // '' = todos los estados; si no, la clave de un estado (vigente, por_vencer, vencido, agotado)
   const [estadoFiltro, setEstadoFiltro] = useState('')
+  const [vencimientoDesde, setVencimientoDesde] = useState('')
+  const [vencimientoHasta, setVencimientoHasta] = useState('')
+  const [versionFechas, setVersionFechas] = useState(0)
   const [exportando, setExportando] = useState(false)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [errorExportacion, setErrorExportacion] = useState('')
   const [pagina, setPagina] = useState(1)
-  const normalizedQuery = normalizeSearchValue(search.trim())
   const tiposInsumo = useMemo(
     () => [...new Set(insumos.map((insumo) => insumo.tipo_insumo).filter(Boolean))]
       .sort((primero, segundo) => primero.localeCompare(segundo, 'es')),
@@ -87,26 +82,15 @@ export default function InventoryItemsTable({
   )
 
   const filteredInsumos = insumos.filter((insumo) => {
+    if (categoriaFiltro && insumo.tipo_insumo !== categoriaFiltro) return false
     if (estadoFiltro && estadoInsumo(insumo).clave !== estadoFiltro) return false
-    if (!normalizedQuery) return true
-
-    const searchableValues = [
-      insumo.tipo_insumo,
-      insumo.marca,
-      insumo.descripcion,
-      insumo.cantidad,
-      insumo.fecha_ingreso,
-      insumo.fecha_vencimiento,
-      insumo.fecha_ingreso ? formatDate(insumo.fecha_ingreso) : null,
-      insumo.fecha_vencimiento ? formatDate(insumo.fecha_vencimiento) : null,
-      insumo.usuario?.nombre_usuario,
-      insumo.usuario?.correo,
-      insumo.usuario?.rut_usuario,
-    ]
-
-    return searchableValues.some((value) =>
-      normalizeSearchValue(value).includes(normalizedQuery),
-    )
+    if (vencimientoDesde || vencimientoHasta) {
+      if (!insumo.fecha_vencimiento) return false
+      const vencimiento = insumo.fecha_vencimiento.slice(0, 10)
+      if (vencimientoDesde && vencimiento < vencimientoDesde) return false
+      if (vencimientoHasta && vencimiento > vencimientoHasta) return false
+    }
+    return true
   })
 
   const sortedInsumos = [...filteredInsumos].sort((first, second) => {
@@ -171,36 +155,101 @@ export default function InventoryItemsTable({
     if (pagina > totalPaginas) setPagina(totalPaginas)
   }, [pagina, totalPaginas])
 
+  const hayFiltros = Boolean(
+    categoriaFiltro
+    || estadoFiltro
+    || vencimientoDesde
+    || vencimientoHasta
+  )
+
+  const limpiarFiltros = () => {
+    setCategoriaFiltro('')
+    setEstadoFiltro('')
+    setVencimientoDesde('')
+    setVencimientoHasta('')
+    setVersionFechas((version) => version + 1)
+    setPagina(1)
+  }
+
   return (
     <>
-      <label className="inventory-search">
-        <span>Buscar insumos</span>
-        <input
-          type="search"
-          maxLength={255}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPagina(1)
-          }}
-          placeholder="Buscar por nombre, descripción, fecha..."
-        />
-      </label>
-      <label className="inventory-search">
-        <span>Estado</span>
-        <select
-          value={estadoFiltro}
-          onChange={(event) => {
-            setEstadoFiltro(event.target.value)
-            setPagina(1)
-          }}
-        >
-          <option value="">Todos</option>
-          {ESTADOS_INSUMO.map(({ clave, texto }) => (
-            <option value={clave} key={clave}>{texto}</option>
-          ))}
-        </select>
-      </label>
+      <form
+        className="historial-filtros inventory-filtros"
+        role="search"
+        aria-label="Filtrar insumos"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <label className="historial-filtros__campo inventory-filtros__categoria">
+          Categoría
+          <select
+            value={categoriaFiltro}
+            onChange={(event) => {
+              setCategoriaFiltro(event.target.value)
+              setPagina(1)
+            }}
+          >
+            <option value="">Todas</option>
+            {CATEGORIAS_INSUMO.map((categoria) => (
+              <option value={categoria} key={categoria}>{categoria}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className="historial-filtros__campo">
+          Estado
+          <select
+            value={estadoFiltro}
+            onChange={(event) => {
+              setEstadoFiltro(event.target.value)
+              setPagina(1)
+            }}
+          >
+            <option value="">Todos</option>
+            {ESTADOS_INSUMO.map(({ clave, texto }) => (
+              <option value={clave} key={clave}>{texto}</option>
+            ))}
+          </select>
+        </label>
+
+        <label className="historial-filtros__campo">
+          Vencimiento desde
+          <CampoFecha
+            key={`vencimiento-desde-${versionFechas}`}
+            name="vencimientoDesde"
+            value={vencimientoDesde}
+            max={vencimientoHasta || undefined}
+            onChange={(event) => {
+              setVencimientoDesde(event.target.value)
+              setPagina(1)
+            }}
+          />
+        </label>
+
+        <label className="historial-filtros__campo">
+          Vencimiento hasta
+          <CampoFecha
+            key={`vencimiento-hasta-${versionFechas}`}
+            name="vencimientoHasta"
+            value={vencimientoHasta}
+            min={vencimientoDesde || undefined}
+            onChange={(event) => {
+              setVencimientoHasta(event.target.value)
+              setPagina(1)
+            }}
+          />
+        </label>
+
+        <div className="historial-filtros__acciones">
+          <button
+            type="button"
+            className="historial-filtros__limpiar"
+            onClick={limpiarFiltros}
+            disabled={!hayFiltros}
+          >
+            Limpiar filtros
+          </button>
+        </div>
+      </form>
       <InventoryExportDialog
         isOpen={exportDialogOpen}
         tiposInsumo={tiposInsumo}

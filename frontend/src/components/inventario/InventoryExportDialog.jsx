@@ -62,7 +62,7 @@ export default function InventoryExportDialog({
         </div>
         <p id="inventory-export-description">
           El PDF incluirá todos los insumos activos que coincidan con el tipo y el estado
-          seleccionados. No se usarán los filtros de búsqueda de la tabla.
+          seleccionados. Estos filtros son independientes de los filtros de la tabla.
         </p>
         <label className="inventory-form-field">
           Tipo de insumo

@@ -136,46 +136,34 @@
   color: #176b3a;
 }
 
-.inventory-search {
-  display: grid;
-  max-width: 420px;
-  gap: 6px;
-  margin-bottom: 12px;
-  color: #315052;
-  font-weight: 700;
+.inventory-filtros {
+  margin-bottom: 16px;
 }
 
-.inventory-search input {
+.inventory-filtros .historial-filtros__campo select {
   box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
+  width: 160px;
+  min-height: 34px;
+  padding: 7px 9px;
   border: 1px solid #9bd6d3;
-  border-radius: 6px;
+  border-radius: 5px;
   color: #173d3e;
-  font: inherit;
-}
-
-.inventory-search input:focus-visible {
-  outline: 2px solid #19a99f;
-  outline-offset: 2px;
-}
-
-.inventory-search select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #9bd6d3;
-  border-radius: 6px;
-  color: #173d3e;
-  font: inherit;
   background: #fff;
+  font: inherit;
+  font-weight: 400;
 }
 
-.inventory-search select:focus-visible {
+.inventory-filtros .historial-filtros__campo select:focus-visible {
   outline: 2px solid #19a99f;
   outline-offset: 2px;
+}
+
+.inventory-filtros .inventory-filtros__categoria select {
+  width: 190px;
+}
+
+.inventory-filtros .historial-filtros__limpiar:disabled {
+  visibility: hidden;
 }
 
 /* estado calculado del insumo (vigente, por vencer, vencido, agotado) */
