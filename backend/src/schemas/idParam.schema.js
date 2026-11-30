@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const MAX_ID = 2147483647;
+export const MAX_ID = 2147483647;
 
 // Un id que llega en la URL como texto ("7"): debe ser un entero positivo y se convierte a número (7)
 const idPositivo = 

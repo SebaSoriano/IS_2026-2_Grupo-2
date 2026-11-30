@@ -1,5 +1,5 @@
 import { z } from 'zod';
-
+import { MAX_ID } from './idParam.schema.js';
 
 // Recibe fecha y hora, ej: "2026-11-20T15:30" (lo que entrega un <input type="datetime-local">)
 // y la entrega convertida a Date. Debe ser en el futuro.
@@ -21,7 +21,7 @@ export const adoptanteSchema = z.object({
 // Llega como multipart/form-data (por el PDF): ahí TODO viaja como texto,
 // por eso z.coerce.number() convierte "5" en 5
 export const solicitudAdopcionSchema = adoptanteSchema.extend({
-    id_animal: z.coerce.number().int().positive('Debe elegir un animal'),
+    id_animal: z.coerce.number().int().positive('Debe elegir un animal').max(MAX_ID, 'El id no es válido'),
 });
 
 // POST /api/adopciones/solicitudes/manual (intranet)
