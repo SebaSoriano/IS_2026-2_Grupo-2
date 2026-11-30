@@ -182,7 +182,7 @@ export const getDonacionById = async (id) => {
   return donacion;
 };
 
-const CAMPOS_MONETARIOS = ['monto_donacion', 'metodo_pago'];
+const CAMPOS_MONETARIOS = ['monto_donacion'];
 
 // Se puede editar en cualquier estado (el voluntario puede haberse equivocado)
 export const updateDonacion = async (id, datos) => {
@@ -190,16 +190,10 @@ export const updateDonacion = async (id, datos) => {
 
   if (donacion.tipo_donacion === 'insumos') {
     if (CAMPOS_MONETARIOS.some((c) => datos[c] !== undefined)) {
-      throw new HttpError(400, 'El monto y el método de pago solo aplican a donaciones monetarias');
+      throw new HttpError(400, 'El monto solo aplica a donaciones monetarias');
     }
   } else if (datos.descripcion_insumos !== undefined) {
     throw new HttpError(400, 'La descripción de insumos solo aplica a donaciones de insumos');
-  }
-
-  // Se junta lo guardado con lo nuevo para revisar el resultado final (igual que en turnos)
-  const final = { ...donacion, ...datos };
-  if (final.comprobante_url && final.metodo_pago !== 'transferencia') {
-    throw new HttpError(400, 'El comprobante solo aplica a transferencias');
   }
 
   return prisma.donaciones.update({ where: { id_donacion: id }, data: datos, include: incluir });
