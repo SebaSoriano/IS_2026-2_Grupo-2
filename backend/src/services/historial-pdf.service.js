@@ -65,15 +65,18 @@ const COLUMNAS = [
 ];
 const RELLENO = 5; // espacio entre el texto y el borde de cada celda
 
-// Dibuja una fila de la tabla en la posición y. Devuelve el alto que ocupó.
 // El alto depende de la celda con más texto: heightOfString calcula cuánto mide
 // un texto si se escribe dentro de un ancho dado (con saltos de línea automáticos).
-const dibujarFila = (doc, textos, y, { encabezado = false, fondo = null } = {}) => {
-  const fuente = encabezado ? 'Helvetica-Bold' : 'Helvetica';
-  doc.font(fuente).fontSize(9);
-  const alto = Math.max(
+const altoDeFila = (doc, textos, { encabezado = false } = {}) => {
+  doc.font(encabezado ? 'Helvetica-Bold' : 'Helvetica').fontSize(9);
+  return Math.max(
     ...textos.map((texto, i) => doc.heightOfString(texto, { width: COLUMNAS[i].ancho - RELLENO * 2 })),
   ) + RELLENO * 2;
+};
+
+// Dibuja una fila de la tabla en la posición y. Devuelve el alto que ocupó.
+const dibujarFila = (doc, textos, y, { encabezado = false, fondo = null } = {}) => {
+  const alto = altoDeFila(doc, textos, { encabezado });
 
   const x0 = doc.page.margins.left;
   const anchoTotal = COLUMNAS.reduce((suma, c) => suma + c.ancho, 0);
@@ -121,8 +124,7 @@ export const enviarPdfTabla = (res, { registros, descripcionFiltros, total }) =>
   registros.forEach((registro, posicion) => {
     const textos = COLUMNAS.map((c) => c.valor(registro));
     // se calcula el alto antes de dibujar, para saber si la fila cabe en esta página
-    doc.font('Helvetica').fontSize(9);
-    const alto = Math.max(...textos.map((t, i) => doc.heightOfString(t, { width: COLUMNAS[i].ancho - RELLENO * 2 }))) + RELLENO * 2;
+    const alto = altoDeFila(doc, textos);
     if (y + alto > limite()) {
       doc.addPage();
       y = doc.page.margins.top;

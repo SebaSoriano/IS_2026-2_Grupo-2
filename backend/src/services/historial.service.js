@@ -163,6 +163,9 @@ const verificarAnimal = async (id_animal) => {
 // y 'unidad' se escribe en plural, por ejemplo "quedan 3 unidades" o "quedan 12 kg".
 const textoUnidad = (unidad_medida) => (unidad_medida === 'unidad' ? 'unidades' : unidad_medida);
 
+// nombre de un insumo para los mensajes de error
+const nombreInsumo = (insumo) => insumo.descripcion ?? insumo.tipo_insumo;
+
 // Descuenta "cantidad" de un insumo del inventario, usando la transacción "tx".
 // Un insumo dado de baja ya salió del inventario, por eso el where solo descuenta de los insumos activos.
 const descontarDelInventario = async (tx, id_insumo, cantidad) => {
@@ -177,7 +180,7 @@ const descontarDelInventario = async (tx, id_insumo, cantidad) => {
   // Lanzar el error dentro de la transacción hace que Prisma deshaga todo lo anterior.
   if (count === 0) {
     if (!insumo) throw new HttpError(400, `El insumo con id ${id_insumo} no existe en el inventario`);
-    const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+    const nombre = nombreInsumo(insumo);
     if (insumo.dado_de_baja_en) {
       throw new HttpError(409, `"${nombre}" fue dado de baja del inventario: no se puede usar más de lo que ya estaba registrado`);
     }
@@ -213,7 +216,7 @@ const verificarUsoPermitido = (insumo, cantidad, anterior) => {
   const aumenta = !esNuevo && cantidad != null && cantidad > (anterior.cantidad ?? 0);
   if (!esNuevo && !aumenta) return;
 
-  const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+  const nombre = nombreInsumo(insumo);
   const motivo = vencido
     ? `está vencido (venció el ${fechaChilena(insumo.fecha_vencimiento)})`
     : 'fue dado de baja del inventario';
@@ -240,10 +243,10 @@ const prepararInsumos = async (tx, insumos, anteriores = []) => {
     if (insumo.tipo_control === 'estado') return { id_insumo, cantidad: null, envase_terminado };
     // un insumo contable (gasas, jeringas) no tiene envase que se termine: su stock ya baja con la cantidad
     if (envase_terminado) {
-      throw new HttpError(400, `"${insumo.descripcion ?? insumo.tipo_insumo}" se controla por cantidad: no tiene envase que marcar como terminado`);
+      throw new HttpError(400, `"${nombreInsumo(insumo)}" se controla por cantidad: no tiene envase que marcar como terminado`);
     }
     if (cantidad == null) {
-      throw new HttpError(400, `Indica cuánto se usó de "${insumo.descripcion ?? insumo.tipo_insumo}"`);
+      throw new HttpError(400, `Indica cuánto se usó de "${nombreInsumo(insumo)}"`);
     }
     return { id_insumo, cantidad, envase_terminado: false };
   });
@@ -262,7 +265,7 @@ const abrirEnvases = async (tx, anteriores, nuevos, insumoPorId) => {
     if (insumo.tipo_control !== 'estado' || idsAnteriores.has(id_insumo)) continue;
 
     if (insumo.estado_envase === 'terminado' || insumo.cantidad === 0) {
-      throw new HttpError(409, `"${insumo.descripcion ?? insumo.tipo_insumo}" está terminado: no quedan envases en el inventario`);
+      throw new HttpError(409, `"${nombreInsumo(insumo)}" está terminado: no quedan envases en el inventario`);
     }
     if (insumo.estado_envase === 'cerrado') {
       await tx.insumo.update({
@@ -289,7 +292,7 @@ const actualizarEnvasesTerminados = async (tx, anteriores, nuevos) => {
 
     // se vuelve a leer el insumo porque abrirEnvases pudo haberlo cambiado de cerrado a abierto
     const insumo = await tx.insumo.findUnique({ where: { id: id_insumo } });
-    const nombre = insumo.descripcion ?? insumo.tipo_insumo;
+    const nombre = nombreInsumo(insumo);
     // solo se puede terminar el envase que está en uso (abierto). Si está cerrado, quiere decir
     // que el envase que usó este registro ya se marcó como terminado desde Inventario.
     if (insumo.estado_envase !== 'abierto' || insumo.cantidad === 0) {
