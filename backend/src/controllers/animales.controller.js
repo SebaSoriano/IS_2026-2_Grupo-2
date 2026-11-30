@@ -1,4 +1,3 @@
-
 import * as animalesService from '../services/animales.service.js';
 import { HttpError } from '../middlewares/error.middleware.js';
 

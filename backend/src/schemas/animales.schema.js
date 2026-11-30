@@ -2,10 +2,10 @@ import { z } from 'zod';
 import { hoy } from '../utils/fechas.js';
 
 // Estados de un animal (los mismos del enum EstadoAnimal de schema.prisma)
-export const ESTADOS_ANIMAL = ['disponible', 'en_proceso', 'adoptado', 'fallecido'];
+const ESTADOS_ANIMAL = ['disponible', 'en_proceso', 'adoptado', 'fallecido'];
 
 // Sexo de un animal (los mismos del enum SexoAnimal de schema.prisma)
-export const SEXOS_ANIMAL = ['macho', 'hembra'];
+const SEXOS_ANIMAL = ['macho', 'hembra'];
 
 // Desde "Modificar Animal" solo se puede marcar como disponible o fallecido.
 // "en_proceso" y "adoptado" los pone el backend desde la sección Adopción.
@@ -18,7 +18,7 @@ const fechaNacimientoAnimal = z.string()
   .refine((valor) => new Date(valor) <= new Date(), 'La fecha no puede ser futura')
   .refine((valor) => {
     const hace20Anios = hoy();
-    hace20Anios.setUTCFullYear(hace20Anios.getFullYear() - 20);
+    hace20Anios.setUTCFullYear(hace20Anios.getUTCFullYear() - 20);
     return new Date(valor) >= hace20Anios;
   }, 'La fecha no puede ser de hace más de 20 años')
   .transform((valor) => new Date(valor));

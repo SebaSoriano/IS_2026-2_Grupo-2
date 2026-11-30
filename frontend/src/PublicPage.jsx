@@ -29,18 +29,18 @@ function grupoDeEspecie(animal) {
 }
 
 function coincideEdad(animal, edadDesde, edadHasta) {
-  const { anios, meses } = calcularEdad(animal.fecha_nacimiento_animal);
-  const edadEnAnios = anios + meses / 12;
+  // Años cumplidos, igual que el filtro de la intranet: 3 años y 5 meses cuenta como 3
+  const { anios } = calcularEdad(animal.fecha_nacimiento_animal);
 
-  return (edadDesde === '' || edadEnAnios >= Number(edadDesde))
-    && (edadHasta === '' || edadEnAnios <= Number(edadHasta));
+  return (edadDesde === '' || anios >= Number(edadDesde))
+    && (edadHasta === '' || anios <= Number(edadHasta));
 }
 
 function TarjetaAnimal({ animal, onVerDetalles }) {
   const foto = animal.foto_animal || fotoDeEjemplo(animal.especie_animal);
 
   return (
-    <article className="pet-card" key={animal.id_animal}>
+    <article className="pet-card">
       <div className="pet-card__photo">
         {foto ? (
           <img src={foto} alt={`Foto de ${animal.nombre_animal}`} />
@@ -373,12 +373,6 @@ export default function PublicPage() {
                 <dt>Especie</dt>
                 <dd>{animalDetalles.especie_animal}</dd>
               </div>
-              {animalDetalles.sexo_animal && (
-                <div>
-                  <dt>Sexo</dt>
-                  <dd>{SEXOS_ANIMAL[animalDetalles.sexo_animal]}</dd>
-                </div>
-              )}
               <div>
                 <dt>Edad</dt>
                 <dd>{textoEdad(animalDetalles.fecha_nacimiento_animal)}</dd>
