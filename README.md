@@ -244,7 +244,7 @@ Un usuario puede tener varios turnos el mismo día, pero no pueden cruzarse (res
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/insumos` | Lista los insumos con el usuario que los registró |
-| GET | `/api/insumos/pdf` | Descarga el inventario activo en PDF (acepta filtros de búsqueda y estado) |
+| GET | `/api/insumos/pdf` | Descarga el inventario activo en PDF (acepta filtros por tipo de insumo y estado) |
 | GET | `/api/insumos/:id` | Detalle de un insumo |
 | POST | `/api/insumos` | Crea un insumo |
 | PUT / PATCH | `/api/insumos/:id` | Modifica un insumo (basta con enviar los campos que cambian) |

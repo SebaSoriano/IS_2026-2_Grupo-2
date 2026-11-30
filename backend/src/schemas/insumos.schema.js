@@ -160,7 +160,7 @@ export const updateInsumoSchema = insumoSchema
   .refine((data) => Object.keys(data).length > 0, 'Debe enviar al menos un campo para modificar');
 
 export const exportarInsumosPdfSchema = z.object({
-  busqueda: z.string().trim().max(255, 'La búsqueda no puede superar 255 caracteres').default(''),
+  tipo_insumo: tipoInsumo.optional(),
   estado: z.union([
     z.literal(''),
     z.enum(['vigente', 'por_vencer', 'vencido', 'agotado']),

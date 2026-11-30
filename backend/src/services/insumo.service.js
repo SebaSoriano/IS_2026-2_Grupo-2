@@ -3,7 +3,7 @@
 //este import hace que se ocupe una sola instancia
 import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
-import { estaVencido, fechaChilena, hoy } from '../utils/fechas.js';
+import { estaVencido, hoy } from '../utils/fechas.js';
 
 // estandarizacion de lo que se mostrar publicamente del usuario, esto para evitar volver a escribir las mismas lineas de codigo
 // nunca incluir la contrasena
@@ -53,26 +53,6 @@ function estadoInventario(insumo, hoyIso, limiteIso) {
   return { clave: 'vigente', texto: 'Vigente' };
 }
 
-function coincideBusqueda(insumo, busqueda) {
-  if (!busqueda) return true;
-
-  const valores = [
-    insumo.tipo_insumo,
-    insumo.marca,
-    insumo.descripcion,
-    insumo.cantidad,
-    insumo.fecha_ingreso?.toISOString(),
-    insumo.fecha_vencimiento?.toISOString(),
-    insumo.fecha_ingreso ? fechaChilena(insumo.fecha_ingreso) : null,
-    insumo.fecha_vencimiento ? fechaChilena(insumo.fecha_vencimiento) : null,
-    insumo.usuario?.nombre_usuario,
-    insumo.usuario?.correo,
-    insumo.usuario?.rut_usuario,
-  ];
-
-  return valores.some((valor) => normalizarTexto(valor).includes(busqueda));
-}
-
 function valorOrdenInsumo(insumo, orden) {
   if (orden === 'usuario') return insumo.usuario?.nombre_usuario ?? null;
   const valor = insumo[orden];
@@ -82,13 +62,12 @@ function valorOrdenInsumo(insumo, orden) {
   return valor ?? null;
 }
 
-export async function getInsumosParaPdf({ busqueda, estado, orden, direccion }) {
+export async function getInsumosParaPdf({ tipo_insumo, estado, orden, direccion }) {
   const insumos = await getAllInsumos();
   const hoyIso = hoy().toISOString().slice(0, 10);
   const limite = new Date(hoy());
   limite.setUTCDate(limite.getUTCDate() + DIAS_POR_VENCER);
   const limiteIso = limite.toISOString().slice(0, 10);
-  const busquedaNormalizada = normalizarTexto(busqueda);
 
   const filtrados = insumos
     .map((insumo) => ({
@@ -96,8 +75,8 @@ export async function getInsumosParaPdf({ busqueda, estado, orden, direccion }) 
       estadoInventario: estadoInventario(insumo, hoyIso, limiteIso),
     }))
     .filter((insumo) => (
-      (!estado || insumo.estadoInventario.clave === estado)
-      && coincideBusqueda(insumo, busquedaNormalizada)
+      (!tipo_insumo || insumo.tipo_insumo === tipo_insumo)
+      && (!estado || insumo.estadoInventario.clave === estado)
     ))
     .sort((primero, segundo) => {
       const valorPrimero = valorOrdenInsumo(primero, orden);

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { descargarInsumosPdf } from '../../services/api.js'
 import { ESTADOS_INSUMO, estadoInsumo, textoEstadoEnvase } from '../../utils/insumos.js'
+import InventoryExportDialog from './InventoryExportDialog.jsx'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -75,9 +76,15 @@ export default function InventoryItemsTable({
   // '' = todos los estados; si no, la clave de un estado (vigente, por_vencer, vencido, agotado)
   const [estadoFiltro, setEstadoFiltro] = useState('')
   const [exportando, setExportando] = useState(false)
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [errorExportacion, setErrorExportacion] = useState('')
   const [pagina, setPagina] = useState(1)
   const normalizedQuery = normalizeSearchValue(search.trim())
+  const tiposInsumo = useMemo(
+    () => [...new Set(insumos.map((insumo) => insumo.tipo_insumo).filter(Boolean))]
+      .sort((primero, segundo) => primero.localeCompare(segundo, 'es')),
+    [insumos],
+  )
 
   const filteredInsumos = insumos.filter((insumo) => {
     if (estadoFiltro && estadoInsumo(insumo).clave !== estadoFiltro) return false
@@ -133,27 +140,28 @@ export default function InventoryItemsTable({
     }))
   }
 
-  const exportarPdf = useCallback(async () => {
+  const abrirExportacion = useCallback(() => {
+    setErrorExportacion('')
+    setExportDialogOpen(true)
+  }, [])
+
+  const exportarPdf = async (filtros) => {
     setErrorExportacion('')
     setExportando(true)
     try {
-      await descargarInsumosPdf({
-        busqueda: search.trim(),
-        estado: estadoFiltro,
-        orden: sort.key,
-        direccion: sort.direction,
-      })
+      await descargarInsumosPdf(filtros)
+      setExportDialogOpen(false)
     } catch (error) {
-      setErrorExportacion(error.message)
+      setErrorExportacion(error instanceof Error ? error.message : 'Error desconocido al generar el PDF')
     } finally {
       setExportando(false)
     }
-  }, [search, estadoFiltro, sort])
+  }
 
   useEffect(() => {
-    onExportadorChange?.(exportarPdf, exportando)
+    onExportadorChange?.(abrirExportacion, exportando)
     return () => onExportadorChange?.(null, false)
-  }, [exportando, exportarPdf, onExportadorChange])
+  }, [abrirExportacion, exportando, onExportadorChange])
 
   const totalPaginas = Math.max(1, Math.ceil(sortedInsumos.length / REGISTROS_POR_PAGINA))
   const inicio = (pagina - 1) * REGISTROS_POR_PAGINA
@@ -193,11 +201,18 @@ export default function InventoryItemsTable({
           ))}
         </select>
       </label>
-      {errorExportacion && (
-        <p className="inventory-error" role="alert">
-          No se pudo exportar el inventario: {errorExportacion}
-        </p>
-      )}
+      <InventoryExportDialog
+        isOpen={exportDialogOpen}
+        tiposInsumo={tiposInsumo}
+        estados={ESTADOS_INSUMO}
+        exportando={exportando}
+        error={errorExportacion}
+        onClose={() => {
+          setExportDialogOpen(false)
+          setErrorExportacion('')
+        }}
+        onExport={exportarPdf}
+      />
       <div className="inventory-table-scroll">
         <table className="inventory-table">
           <caption>Insumos registrados en el inventario</caption>

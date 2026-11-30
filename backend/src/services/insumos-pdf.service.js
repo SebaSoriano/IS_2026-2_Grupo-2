@@ -70,7 +70,7 @@ function dibujarEncabezado(doc, { total, fechaGeneracion, filtros }) {
     .text(`Generado el ${fechaGeneracion} · ${total} ${total === 1 ? 'insumo' : 'insumos'}`, xTexto);
 
   const descripciones = [];
-  if (filtros.busqueda) descripciones.push(`Búsqueda: "${filtros.busqueda}"`);
+  if (filtros.tipo_insumo) descripciones.push(`Tipo: ${filtros.tipo_insumo}`);
   if (filtros.estado) descripciones.push(`Estado: ${ESTADOS[filtros.estado]}`);
   doc.text(descripciones.length > 0 ? `Filtros: ${descripciones.join(' · ')}` : 'Sin filtros: todos los insumos activos', xTexto);
   doc.y = Math.max(doc.y, top + 44) + 12;
