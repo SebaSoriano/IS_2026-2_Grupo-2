@@ -22,6 +22,19 @@ export function horasDelTurno(turno) {
   return rango(inicio, fin - 1)
 }
 
+// para un dia del horario: hora -> turnos que ocupan ese bloque
+export function turnosPorHora(turnos) {
+  const porHora = {}
+  for (const turno of turnos) {
+    for (const h of horasDelTurno(turno)) porHora[h] = [...(porHora[h] ?? []), turno]
+  }
+  return porHora
+}
+
+// "08:00 a 10:00", o solo la llegada si no tiene hora de ida
+export const describirHoras = (turno) =>
+  turno.hora_fin ? `${turno.hora_inicio} a ${turno.hora_fin}` : `${turno.hora_inicio} (sin hora de ida)`
+
 // "08:00" a "12:00" -> "08:00–12:00"; sin hora de ida queda solo la llegada
 export const rangoHoras = (turno) =>
   turno.hora_fin ? `${turno.hora_inicio.slice(0, 5)}–${turno.hora_fin.slice(0, 5)}` : turno.hora_inicio.slice(0, 5)
