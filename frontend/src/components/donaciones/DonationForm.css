@@ -169,3 +169,30 @@
   flex-shrink: 0;
   gap: 8px;
 }
+
+.modal.donation-modal-sin-barra .modal__header {
+  padding: 24px 24px 0;
+  background: transparent;
+}
+
+.modal.donation-modal-sin-barra .modal__header h2 {
+  color: #10494b;
+  font-size: 24px;
+}
+
+.modal.donation-modal-sin-barra .modal__close {
+  padding: 0 4px;
+  color: #315052;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.modal.donation-modal-sin-barra .modal__close:hover {
+  color: #10494b;
+  background: transparent;
+}
+
+.modal.donation-modal-sin-barra .modal__body {
+  padding: 16px 24px 24px;
+}

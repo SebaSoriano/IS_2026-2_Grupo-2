@@ -1,43 +1,22 @@
 import { useEffect, useState } from 'react'
-import {
-  aceptarPostulacion,
-  getPostulaciones,
-  rechazarPostulacion,
-  urlCv,
-} from '../../services/api.js'
-import { CARGOS_POSTULACION, ESTADOS_POSTULACION } from '../../data/estados.js'
+import { aceptarPostulacion, getPostulaciones, rechazarPostulacion } from '../../services/api.js'
+import { CARGOS_POSTULACION } from '../../data/estados.js'
 import EntrevistaForm from './EntrevistaForm.jsx'
-// la tabla usa los mismos estilos que la de adopciones
-import '../adopciones/AdoptionSection.css'
+import PostulacionDetalleModal, { EstadoPostulacion } from './PostulacionDetalleModal.jsx'
+import { filtrarPostulaciones, formatearDia, formatearFechaHora } from './PostulacionFormato.js'
+import '../donaciones/DonationSection.css'
 import './PostulacionSection.css'
 
-const Entrada = 'input'
-
-// Postulaciones que todavía se pueden decidir
-const ESTADOS_ABIERTOS = ['pendiente', 'entrevista_agendada']
-
-// dd-mm-aaaa (fecha de nacimiento y de postulación)
-function formatearFecha(valor) {
-  if (!valor) return '—'
-  return new Date(valor).toLocaleDateString('es-CL', { timeZone: 'UTC' })
-}
-
-// fecha y hora de la entrevista, ej: 05-12-2026, 10:30
-function formatearFechaHora(valor) {
-  if (!valor) return '—'
-  return new Date(valor).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })
-}
-
-// Pestaña Postulaciones de la intranet. Solo la ve el Admin (ver soloAdmin en sections.js);
-// el backend también responde 403 a cualquier otro rol.
-export default function PostulacionSection() {
-  // 'revision' (pendientes y con entrevista) o 'historial' (aceptadas y rechazadas)
-  const [vista, setVista] = useState('revision')
+// La vista de postulaciones dentro de la seccion de voluntarios solamente la ve Admin
+// En la tabla va solo lo principal; al hacer click en una fila se abre el detalle con las acciones.
+export default function PostulacionSection({ vista = 'revision', filtros }) {
   const [postulaciones, setPostulaciones] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [errorCarga, setErrorCarga] = useState('')
-  const [seleccionadoId, setSeleccionadoId] = useState(null)
-  const [popupEntrevista, setPopupEntrevista] = useState(false)
+  // postulación abierta en el detalle (null = cerrado)
+  const [detalle, setDetalle] = useState(null)
+  // postulación a la que se le está agendando la entrevista (null = popup cerrado)
+  const [agendando, setAgendando] = useState(null)
   const [trabajando, setTrabajando] = useState(false)
   const [mensaje, setMensaje] = useState(null)
 
@@ -53,52 +32,45 @@ export default function PostulacionSection() {
       })
   }, [])
 
-  const visibles = postulaciones.filter((postulacion) =>
-    vista === 'revision'
-      ? ESTADOS_ABIERTOS.includes(postulacion.estado)
-      : !ESTADOS_ABIERTOS.includes(postulacion.estado),
-  )
-  const seleccionada = visibles.find((p) => p.id_postulacion === seleccionadoId) ?? null
+  const visibles = filtrarPostulaciones(postulaciones, vista, filtros)
+  const hayFiltros = Object.values(filtros).some(Boolean)
 
-  async function recargar(textoExito) {
+  async function recargar(texto, tipo = 'exito') {
     try {
       setPostulaciones(await getPostulaciones())
-      setSeleccionadoId(null)
-      setMensaje({ tipo: 'exito', texto: textoExito })
+      setMensaje({ tipo, texto })
     } catch {
       setMensaje({ tipo: 'error', texto: 'El cambio se guardó, pero no se pudo actualizar la tabla. Recarga la página.' })
     }
   }
 
-  function cambiarVista(nuevaVista) {
-    setVista(nuevaVista)
-    setMensaje(null)
-    setSeleccionadoId(null)
-  }
-
-  function alternarSeleccion(id) {
-    setSeleccionadoId(seleccionadoId === id ? null : id)
-  }
-
   // EntrevistaForm avisa si el correo al postulante salió (true) o falló (false)
   function entrevistaAgendada(correoEnviado) {
-    setPopupEntrevista(false)
-    recargar(
-      correoEnviado
-        ? 'Entrevista agendada: se le envió un correo al postulante con la fecha'
-        : 'Entrevista agendada, pero no se pudo enviar el correo: avísale al postulante por teléfono',
-    )
+    setAgendando(null)
+    if (correoEnviado) {
+      recargar('Entrevista agendada: se le envió un correo al postulante con la fecha')
+    } else {
+      recargar('Entrevista agendada, pero no se pudo enviar el correo: avísale al postulante por teléfono', 'error')
+    }
   }
 
-  // Para "Aceptar" y "Rechazar": confirma, llama al backend y recarga.
-  // textoExito puede ser un texto o una función que arma el texto con la respuesta del backend
-  async function ejecutar(accion, pregunta, textoExito) {
+  async function aceptar(p) {
+    const pregunta = `¿Aceptar a ${p.nombre_postulante} como ${CARGOS_POSTULACION[p.cargo]}? ` +
+      'Se le creará una cuenta en la intranet y se le enviará una contraseña temporal por correo.'
     if (!window.confirm(pregunta)) return
-    setMensaje(null)
     setTrabajando(true)
     try {
-      const respuesta = await accion(seleccionada.id_postulacion)
-      await recargar(typeof textoExito === 'function' ? textoExito(respuesta) : textoExito)
+      const respuesta = await aceptarPostulacion(p.id_postulacion)
+      if (respuesta.correo_enviado) {
+        await recargar(`${p.nombre_postulante} fue aceptado/a: se le envió un correo a ${p.correo} con su RUT y una contraseña temporal`)
+      } else {
+        // Si el correo falló, el backend devuelve la contraseña temporal UNA sola vez para que la Admin la entregue
+        await recargar(
+          `${p.nombre_postulante} fue aceptado/a, pero no se pudo enviar el correo. Entrégale estos datos en persona ` +
+          `o por teléfono (no se volverán a mostrar): RUT ${p.rut_postulante}, contraseña temporal ${respuesta.contrasena_temporal}`,
+          'error',
+        )
+      }
     } catch (error) {
       setMensaje({ tipo: 'error', texto: error.message })
     } finally {
@@ -106,151 +78,90 @@ export default function PostulacionSection() {
     }
   }
 
-  function aceptar() {
-    const p = seleccionada
-    ejecutar(
-      aceptarPostulacion,
-      `¿Aceptar a ${p.nombre_postulante} como ${CARGOS_POSTULACION[p.cargo]}? Se le creará una cuenta en la intranet y se le enviará una contraseña temporal por correo.`,
-      // Si el correo falló, el backend devuelve la contraseña temporal UNA sola vez para que la Admin la entregue
-      (respuesta) => respuesta.correo_enviado
-        ? `${p.nombre_postulante} fue aceptado/a: se le envió un correo a ${p.correo} con su RUT y una contraseña temporal`
-        : `${p.nombre_postulante} fue aceptado/a, pero no se pudo enviar el correo. Entrégale estos datos en persona o por teléfono (no se volverán a mostrar): RUT ${p.rut_postulante}, contraseña temporal ${respuesta.contrasena_temporal}`,
-    )
+  async function rechazar(p) {
+    if (!window.confirm(`¿Rechazar la postulación de ${p.nombre_postulante}?`)) return
+    setTrabajando(true)
+    try {
+      await rechazarPostulacion(p.id_postulacion)
+      await recargar(`Postulación de ${p.nombre_postulante} rechazada`)
+    } catch (error) {
+      setMensaje({ tipo: 'error', texto: error.message })
+    } finally {
+      setTrabajando(false)
+    }
   }
 
-  function rechazar() {
-    const p = seleccionada
-    ejecutar(
-      rechazarPostulacion,
-      `¿Rechazar la postulación de ${p.nombre_postulante}?`,
-      'Postulación rechazada',
-    )
+  // El detalle avisa qué botón se apretó: se cierra el detalle y se hace la acción
+  function elegirAccion(accion) {
+    const p = detalle
+    setDetalle(null)
+    setMensaje(null)
+    if (accion === 'entrevista') setAgendando(p)
+    if (accion === 'aceptar') aceptar(p)
+    if (accion === 'rechazar') rechazar(p)
   }
 
   return (
-    <>
-      <div className="area-actions area-actions--postulaciones" role="group" aria-label="Acciones de postulaciones">
-        <button
-          className={`area-action${vista === 'revision' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={vista === 'revision'}
-          onClick={() => cambiarVista('revision')}
-        >
-          En revisión
-        </button>
-        <button
-          className={`area-action${vista === 'historial' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={vista === 'historial'}
-          onClick={() => cambiarVista('historial')}
-        >
-          Historial
-        </button>
+    <div className="donation-contenido">
+      <div className="inventory-table-container" aria-busy={estado === 'cargando' || trabajando}>
 
-        {vista === 'revision' && (
-          <>
-            <button
-              className="area-action"
-              type="button"
-              onClick={() => { setMensaje(null); setPopupEntrevista(true) }}
-              disabled={!seleccionada || trabajando}
-            >
-              {seleccionada?.estado === 'entrevista_agendada' ? 'Cambiar Entrevista' : 'Agendar Entrevista'}
-            </button>
-            {/* Aceptar y rechazar se puede en cualquier momento, con o sin entrevista */}
-            <button className="area-action" type="button" onClick={aceptar} disabled={!seleccionada || trabajando}>
-              Aceptar
-            </button>
-            <button className="area-action" type="button" onClick={rechazar} disabled={!seleccionada || trabajando}>
-              Rechazar
-            </button>
-            {!seleccionada && (
-              <p className="adoption-actions-help">
-                Selecciona una postulación para agendar la entrevista, aceptarla o rechazarla.
-              </p>
-            )}
-          </>
-        )}
-      </div>
-
-      <div className="adoption-table-container" aria-busy={estado === 'cargando'}>
         {mensaje && (
-          <p className={`adoption-message adoption-message--${mensaje.tipo}`} role="status">
+          <p className={`postulacion-mensaje postulacion-mensaje--${mensaje.tipo}`} role="status">
             {mensaje.texto}
           </p>
         )}
         {estado === 'cargando' && <p role="status">Cargando postulaciones...</p>}
         {estado === 'error' && (
-          <p className="adoption-message adoption-message--error" role="alert">
+          <p className="postulacion-mensaje postulacion-mensaje--error" role="alert">
             No se pudieron cargar las postulaciones: {errorCarga}
           </p>
         )}
 
         {estado === 'listo' && (
-          <div className="adoption-table-scroll">
-            <table className="adoption-table">
+          <div className="inventory-table-scroll">
+            <table className="inventory-table">
               <caption>{vista === 'revision' ? 'Postulaciones en revisión' : 'Postulaciones aceptadas y rechazadas'}</caption>
               <thead>
                 <tr>
-                  {vista === 'revision' && <th scope="col">Seleccionar</th>}
-                  <th scope="col">Fecha</th>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">RUT</th>
+                  <th scope="col">Postulante</th>
                   <th scope="col">Cargo</th>
-                  <th scope="col">Correo</th>
-                  <th scope="col">Teléfono</th>
-                  <th scope="col">Nacimiento</th>
-                  <th scope="col">CV</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">{vista === 'revision' ? 'Entrevista' : 'Resuelta el'}</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Entrevista</th>
-                  {vista === 'historial' && <th scope="col">Resuelta</th>}
-                  <th scope="col">Motivación</th>
                 </tr>
               </thead>
               <tbody>
                 {visibles.length === 0 ? (
                   <tr>
-                    <td className="adoption-table-empty" colSpan="12">
-                      {vista === 'revision' ? 'No hay postulaciones en revisión.' : 'Todavía no hay postulaciones resueltas.'}
+                    <td className="inventory-empty" colSpan={5}>
+                      {hayFiltros
+                        ? 'No hay postulaciones que coincidan con los filtros.'
+                        : vista === 'revision'
+                          ? 'No hay postulaciones en revisión.'
+                          : 'Todavía no hay postulaciones resueltas.'}
                     </td>
                   </tr>
                 ) : (
                   visibles.map((p) => (
-                    <tr
-                      key={p.id_postulacion}
-                      className={p.id_postulacion === seleccionadoId ? 'is-selected' : ''}
-                      onClick={vista === 'revision' ? () => alternarSeleccion(p.id_postulacion) : undefined}
-                    >
-                      {vista === 'revision' && (
-                        <td>
-                          <Entrada
-                            type="checkbox"
-                            aria-label={`Seleccionar postulación de ${p.nombre_postulante}`}
-                            checked={p.id_postulacion === seleccionadoId}
-                            onChange={() => alternarSeleccion(p.id_postulacion)}
-                            onClick={(event) => event.stopPropagation()}
-                          />
-                        </td>
-                      )}
-                      <td>{formatearFecha(p.fecha_postulacion)}</td>
-                      <td>{p.nombre_postulante}</td>
-                      <td>{p.rut_postulante}</td>
-                      <td>{CARGOS_POSTULACION[p.cargo] ?? p.cargo}</td>
-                      <td>{p.correo}</td>
-                      <td>{p.telefono}</td>
-                      <td>{formatearFecha(p.fecha_nacimiento)}</td>
+                    <tr key={p.id_postulacion} className="donation-fila" onClick={() => setDetalle(p)}>
                       <td>
-                        {p.cv ? (
-                          <a href={urlCv(p.id_postulacion)} target="_blank" rel="noreferrer"
-                            onClick={(event) => event.stopPropagation()}>
-                            Ver PDF
-                          </a>
-                        ) : '—'}
+                        {/* el nombre es un botón: así se puede abrir el detalle con el teclado */}
+                        <button
+                          type="button"
+                          className="donation-fila__abrir"
+                          onClick={(event) => { event.stopPropagation(); setDetalle(p) }}
+                        >
+                          {p.nombre_postulante}
+                        </button>
                       </td>
-                      <td>{ESTADOS_POSTULACION[p.estado] ?? p.estado}</td>
-                      <td>{formatearFechaHora(p.fecha_entrevista)}</td>
-                      {vista === 'historial' && <td>{formatearFecha(p.fecha_resolucion)}</td>}
-                      <td>{p.motivacion || '—'}</td>
+                      <td>{CARGOS_POSTULACION[p.cargo] ?? p.cargo}</td>
+                      <td>{formatearDia(p.fecha_postulacion)}</td>
+                      <td>
+                        {vista === 'revision'
+                          ? formatearFechaHora(p.fecha_entrevista)
+                          : formatearDia(p.fecha_resolucion)}
+                      </td>
+                      <td><EstadoPostulacion estado={p.estado} /></td>
                     </tr>
                   ))
                 )}
@@ -260,13 +171,20 @@ export default function PostulacionSection() {
         )}
       </div>
 
-      {popupEntrevista && seleccionada && (
+      {detalle && (
+        <PostulacionDetalleModal
+          postulacion={detalle}
+          onClose={() => setDetalle(null)}
+          onAccion={elegirAccion}
+        />
+      )}
+      {agendando && (
         <EntrevistaForm
-          postulacion={seleccionada}
-          onClose={() => setPopupEntrevista(false)}
+          postulacion={agendando}
+          onClose={() => setAgendando(null)}
           onSaved={entrevistaAgendada}
         />
       )}
-    </>
+    </div>
   )
 }

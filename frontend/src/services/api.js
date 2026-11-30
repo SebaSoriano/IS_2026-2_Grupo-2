@@ -413,6 +413,19 @@ export function descargarHistorialPdf(filtros = {}) {
   return descargarArchivo(query ? `/historial/pdf?${query}` : '/historial/pdf', 'historial-medico.pdf')
 }
 
+export function descargarInsumosPdf(filtros = {}) {
+  const parametros = new URLSearchParams()
+
+  for (const [clave, valor] of Object.entries(filtros)) {
+    if (valor !== '' && valor !== null && valor !== undefined) {
+      parametros.append(clave, valor)
+    }
+  }
+
+  const query = parametros.toString()
+  return descargarArchivo(query ? `/insumos/pdf?${query}` : '/insumos/pdf', 'inventario-insumos.pdf')
+}
+
 export async function getUsuarios() {
   const usuarios = await getJson('/usuarios')
 

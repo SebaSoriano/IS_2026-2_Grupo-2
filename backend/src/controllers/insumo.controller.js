@@ -3,12 +3,15 @@ import {
   deleteInsumo as deleteInsumoRecord,
   getAllInsumos,
   getInsumoById,
+  getInsumosParaPdf,
   getMovimientos,
   terminarEnvase as terminarEnvaseRecord,
   updateInsumo as updateInsumoRecord,
 } from '../services/insumo.service.js';
 import { isLowStock, sendLowStockNotification } from '../services/email.service.js';
+import { enviarPdfInsumos } from '../services/insumos-pdf.service.js';
 import { HttpError } from '../middlewares/error.middleware.js';
+import { fechaChilena, hoy } from '../utils/fechas.js';
 
 async function notifyLowStock(insumo) {
   try {
@@ -40,6 +43,20 @@ export async function listInsumos(req, res) {
   } catch (error) {
     handleDatabaseError(error, res);
   }
+}
+
+export async function exportarInsumosPdf(req, res) {
+  const filtros = req.validateQuery;
+  const resultado = await getInsumosParaPdf(filtros);
+  const fechaArchivo = hoy().toISOString().slice(0, 10);
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="inventario-insumos-${fechaArchivo}.pdf"`);
+  enviarPdfInsumos(res, {
+    ...resultado,
+    fechaGeneracion: fechaChilena(hoy()),
+    filtros,
+  });
 }
 
 // GET /api/insumos/movimientos

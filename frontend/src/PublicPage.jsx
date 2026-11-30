@@ -9,7 +9,7 @@ import gatoImage from './assets/cat.png';
 import { getAnimalesPublicos } from './services/api.js';
 import { SEXOS_ANIMAL } from './data/estados.js';
 import AnimalCarrusel from './components/animales/AnimalCarrusel.jsx';
-import { textoEdad } from './utils/edad.js';
+import { calcularEdad, textoEdad } from './utils/edad.js';
 import AnimalSaludPublica from './components/animales/AnimalSaludPublica.jsx';
 import EstadoSalud from './components/animales/EstadoSalud.jsx';
 import { nombreCortoVacuna } from './data/saludPublica.js';
@@ -19,6 +19,21 @@ function fotoDeEjemplo(especie) {
   if (especieNormalizada.includes('perro')) return perroImage;
   if (especieNormalizada.includes('gato')) return gatoImage;
   return null;
+}
+
+function grupoDeEspecie(animal) {
+  const especie = animal.especie_animal.trim().toLowerCase();
+  if (especie.includes('perro')) return 'perros';
+  if (especie.includes('gato')) return 'gatos';
+  return 'otros';
+}
+
+function coincideEdad(animal, edadDesde, edadHasta) {
+  const { anios, meses } = calcularEdad(animal.fecha_nacimiento_animal);
+  const edadEnAnios = anios + meses / 12;
+
+  return (edadDesde === '' || edadEnAnios >= Number(edadDesde))
+    && (edadHasta === '' || edadEnAnios <= Number(edadHasta));
 }
 
 function TarjetaAnimal({ animal, onVerDetalles }) {
@@ -71,27 +86,71 @@ export default function PublicPage() {
   // Animal cuyas fotos se están mirando en el carrusel (null = carrusel cerrado)
   const [animalFotos, setAnimalFotos] = useState(null);
   const [animales, setAnimales] = useState([]);
+  const [filtros, setFiltros] = useState({
+    especie: 'todas',
+    sexo: 'todos',
+    edadDesde: '',
+    edadHasta: '',
+  });
   const [estadoCarga, setEstadoCarga] = useState('cargando');
   const [errorCarga, setErrorCarga] = useState('');
   const cerrarDonar = () => setVistaDonar(null);
   const fotoAnimalDetalles = animalDetalles
     ? animalDetalles.foto_animal || fotoDeEjemplo(animalDetalles.especie_animal)
     : null;
-  const esGato = (animal) => animal.especie_animal.trim().toLowerCase().includes('gato');
-  const esPerro = (animal) => animal.especie_animal.trim().toLowerCase().includes('perro');
-  const gruposAnimales = [
+  const opcionesEspecie = [
     {
-      key: 'gatos',
-      titulo: 'Gatos',
-      animales: animales.filter(esGato),
+      key: 'todas',
+      titulo: 'Todas',
+      cantidad: animales.length,
     },
     {
       key: 'perros',
       titulo: 'Perros',
-      animales: animales.filter(esPerro),
+      cantidad: animales.filter((animal) => grupoDeEspecie(animal) === 'perros').length,
+    },
+    {
+      key: 'gatos',
+      titulo: 'Gatos',
+      cantidad: animales.filter((animal) => grupoDeEspecie(animal) === 'gatos').length,
     },
   ];
-  const otrosAnimales = animales.filter((animal) => !esGato(animal) && !esPerro(animal));
+  const rangoEdadInvalido = (
+    (filtros.edadDesde !== ''
+      && (!Number.isInteger(Number(filtros.edadDesde)) || Number(filtros.edadDesde) < 0 || Number(filtros.edadDesde) > 20))
+    || (filtros.edadHasta !== ''
+      && (!Number.isInteger(Number(filtros.edadHasta)) || Number(filtros.edadHasta) < 0 || Number(filtros.edadHasta) > 20))
+    || (filtros.edadDesde !== ''
+      && filtros.edadHasta !== ''
+      && Number(filtros.edadDesde) > Number(filtros.edadHasta))
+  );
+  const animalesFiltrados = animales.filter((animal) => {
+    const coincideEspecie = filtros.especie === 'todas'
+      || grupoDeEspecie(animal) === filtros.especie;
+    const coincideSexo = filtros.sexo === 'todos' || animal.sexo_animal === filtros.sexo;
+
+    return !rangoEdadInvalido
+      && coincideEspecie
+      && coincideSexo
+      && coincideEdad(animal, filtros.edadDesde, filtros.edadHasta);
+  });
+  const gruposAnimales = [
+    { key: 'gatos', titulo: 'Gatos' },
+    { key: 'perros', titulo: 'Perros' },
+  ]
+    .map((grupo) => ({
+      ...grupo,
+      animales: animalesFiltrados.filter((animal) => grupoDeEspecie(animal) === grupo.key),
+    }))
+    .filter((grupo) => grupo.animales.length > 0);
+  const filtrosActivos = filtros.especie !== 'todas'
+    || filtros.sexo !== 'todos'
+    || filtros.edadDesde !== ''
+    || filtros.edadHasta !== '';
+
+  function limpiarFiltros() {
+    setFiltros({ especie: 'todas', sexo: 'todos', edadDesde: '', edadHasta: '' });
+  }
 
   useEffect(() => {
     let cancelado = false;
@@ -160,6 +219,90 @@ export default function PublicPage() {
           <img className="public-pets__mascot public-pets__mascot--cat" src={gatoImage} alt="" aria-hidden="true" />
         </section>
 
+        <section className="public-filters" aria-label="Buscar mascotas para adoptar">
+          <fieldset className="public-filters__species">
+            <legend>Especie</legend>
+            <div className="public-filters__chips" role="group" aria-label="Filtrar por especie">
+              {opcionesEspecie.map((especie) => (
+                <button
+                  className="public-filters__chip"
+                  type="button"
+                  key={especie.key}
+                  aria-pressed={filtros.especie === especie.key}
+                  onClick={() => setFiltros({ ...filtros, especie: especie.key })}
+                >
+                  {especie.titulo} <span>{especie.cantidad}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="public-filters__select">
+            Sexo
+            <select
+              value={filtros.sexo}
+              onChange={(event) => setFiltros({ ...filtros, sexo: event.target.value })}
+            >
+              <option value="todos">Todos</option>
+              <option value="hembra">Hembra</option>
+              <option value="macho">Macho</option>
+            </select>
+          </label>
+
+          <fieldset className="public-filters__age">
+            <legend>Edad (años)</legend>
+            <div className="public-filters__age-fields">
+              <label>
+                Desde
+                <input
+                  type="number"
+                  min="0"
+                  max="20"
+                  step="1"
+                  value={filtros.edadDesde}
+                  aria-invalid={rangoEdadInvalido}
+                  aria-describedby={rangoEdadInvalido ? 'public-age-error' : undefined}
+                  onChange={(event) => setFiltros({ ...filtros, edadDesde: event.target.value })}
+                />
+              </label>
+              <span aria-hidden="true">–</span>
+              <label>
+                Hasta
+                <input
+                  type="number"
+                  min="0"
+                  max="20"
+                  step="1"
+                  value={filtros.edadHasta}
+                  aria-invalid={rangoEdadInvalido}
+                  aria-describedby={rangoEdadInvalido ? 'public-age-error' : undefined}
+                  onChange={(event) => setFiltros({ ...filtros, edadHasta: event.target.value })}
+                />
+              </label>
+            </div>
+            {rangoEdadInvalido && (
+              <span className="public-filters__age-error" id="public-age-error" role="alert">
+                Usa edades entre 0 y 20, con el mínimo menor o igual al máximo.
+              </span>
+            )}
+          </fieldset>
+
+          <div className="public-filters__summary">
+            {estadoCarga === 'listo' && (
+              <span className="public-filters__results" aria-live="polite">
+                {rangoEdadInvalido
+                  ? 'Rango inválido'
+                  : `${animalesFiltrados.length} ${animalesFiltrados.length === 1 ? 'resultado' : 'resultados'}`}
+              </span>
+            )}
+            {filtrosActivos && (
+              <button className="public-filters__clear" type="button" onClick={limpiarFiltros}>
+                Limpiar
+              </button>
+            )}
+          </div>
+        </section>
+
         <section className="pet-grid" aria-label="Mascotas disponibles para adopción">
           {estadoCarga === 'cargando' && (
             <p className="pet-grid__message" role="status">Cargando mascotas...</p>
@@ -174,31 +317,25 @@ export default function PublicPage() {
               Por el momento no hay mascotas disponibles para adopción.
             </p>
           )}
-          {estadoCarga === 'listo' && animales.length > 0 && (
-            <>
-              <div className="pet-groups">
-                {gruposAnimales.map((grupo) => (
-                  <section className="pet-group" key={grupo.key} aria-labelledby={`pet-group-${grupo.key}`}>
-                    <h3 id={`pet-group-${grupo.key}`}>{grupo.titulo}</h3>
-                    <div className="pet-group__cards">
-                      {grupo.animales.length === 0 ? (
-                        <p className="pet-group__empty">No hay {grupo.titulo.toLowerCase()} disponibles por el momento.</p>
-                      ) : grupo.animales.map((animal) => (
-                        <TarjetaAnimal
-                          animal={animal}
-                          key={animal.id_animal}
-                          onVerDetalles={setAnimalDetalles}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-              {otrosAnimales.length > 0 && (
-                <section className="pet-group pet-group--other" aria-labelledby="pet-group-otros">
-                  <h3 id="pet-group-otros">Otras mascotas</h3>
+          {estadoCarga === 'listo'
+            && animales.length > 0
+            && animalesFiltrados.length === 0
+            && !rangoEdadInvalido && (
+            <div className="pet-grid__no-results">
+              <h3>No encontramos mascotas con esos filtros</h3>
+              <p>Prueba cambiar los filtros o ver todas las mascotas.</p>
+              <button className="pet-card__details-button" type="button" onClick={limpiarFiltros}>
+                Ver todas las mascotas
+              </button>
+            </div>
+          )}
+          {estadoCarga === 'listo' && animalesFiltrados.length > 0 && (
+            <div className={`pet-groups${gruposAnimales.length === 1 ? ' pet-groups--single' : ''}`}>
+              {gruposAnimales.map((grupo) => (
+                <section className="pet-group" key={grupo.key} aria-labelledby={`pet-group-${grupo.key}`}>
+                  <h3 id={`pet-group-${grupo.key}`}>{grupo.titulo}</h3>
                   <div className="pet-group__cards">
-                    {otrosAnimales.map((animal) => (
+                    {grupo.animales.map((animal) => (
                       <TarjetaAnimal
                         animal={animal}
                         key={animal.id_animal}
@@ -207,8 +344,8 @@ export default function PublicPage() {
                     ))}
                   </div>
                 </section>
-              )}
-            </>
+              ))}
+            </div>
           )}
         </section>
       </main>

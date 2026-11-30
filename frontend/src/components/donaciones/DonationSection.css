@@ -275,3 +275,58 @@
 }
 
 .donation-badge--rechazada { background: #fbd9d5; color: #8a1f14; }
+
+/* ---------- Cajita de filtros (usa las clases historial-filtros de HistorialSection.css) ---------- */
+
+.donation-filtros {
+  margin-bottom: 16px;
+}
+
+/* los filtros van en su propio grupo para poder esconderlos en Estadísticas.
+   flex: 1 1 0 + min-width: 0 hace que, si falta espacio, bajen de línea los filtros
+   y no los botones de vista (que se quedan siempre a la derecha) */
+.donation-filtros__campos {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* HistorialSection.css solo le da estilo a los input: los select se ven igual (como en Animales) */
+.donation-filtros .historial-filtros__campo select {
+  box-sizing: border-box;
+  width: 160px;
+  padding: 7px 9px;
+  border: 1px solid #9bd6d3;
+  border-radius: 5px;
+  color: #173d3e;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+/* "Accesorios y juguetes" es la opción más larga */
+.donation-filtros .donation-filtros__categoria select {
+  width: 190px;
+}
+
+.donation-filtros .historial-filtros__campo select:disabled {
+  background: #f1f5f5;
+  cursor: not-allowed;
+}
+
+/* sin filtros activos el botón no se ve, pero mantiene su lugar en la fila */
+.donation-filtros .historial-filtros__limpiar:disabled {
+  visibility: hidden;
+}
+
+.donation-filtros__campos--oculto {
+  visibility: hidden;
+}
+
+.donation-filtros .donation-filtros__vistas {
+  align-self: center;
+  margin-bottom: 0;
+}

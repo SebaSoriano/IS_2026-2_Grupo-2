@@ -1,30 +1,32 @@
-/* Pestaña Postulaciones: el mismo diseño que Adopción
-   (botones a la izquierda, tabla a la derecha). La tabla usa las clases de AdoptionSection.css */
 .section-area--postulaciones:not([hidden]) {
-  display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
   box-sizing: border-box;
   padding: 30px 16px;
 }
 
-.section-area--postulaciones .area-actions {
-  padding: 0;
+/* Colores de estados */
+.postulacion-badge--pendiente { background: #fff1c9; color: #7a5300; }
+.postulacion-badge--entrevista_agendada { background: #d6e8ff; color: #1d4f91; }
+.postulacion-badge--aceptada { background: #d4f1de; color: #176b3a; }
+.postulacion-badge--rechazada { background: #fbd9d5; color: #8a1f14; }
+
+.postulacion-mensaje {
+  margin: 0 0 12px;
+  font-weight: 700;
 }
 
-.area-actions--postulaciones .area-action {
-  width: 164px;
+.postulacion-mensaje--exito { color: #176b3a; }
+.postulacion-mensaje--error { color: #a32121; }
+
+.postulacion-motivacion {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
-/* Botón de la vista activa ("En revisión" o "Historial") */
-.area-actions--postulaciones .area-action.is-active {
-  color: #064c3e;
-  background: #19efa0;
+.donation-filtros .postulacion-filtros__estado select {
+  width: 190px;
 }
 
-@media (max-width: 760px) {
-  .section-area--postulaciones:not([hidden]) {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.donation-filtros .postulacion-filtros__pestanas {
+  align-self: center;
 }
