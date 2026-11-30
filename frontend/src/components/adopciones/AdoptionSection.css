@@ -74,8 +74,34 @@
   font-size: 0.875rem;
 }
 
-.adopcion-vistas {
-  justify-self: end;
+/* Botones para cambiar de tabla usando el mismo diseño que .donation-vista e .inventory-view-button */
+.adoption-vistas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adoption-vista {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #19a99f;
+  border-radius: 6px;
+  color: #0f5f59;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adoption-vista:hover,
+.adoption-vista:focus-visible {
+  background: #e3f6f4;
+}
+
+/* el botón de la tabla que se está viendo queda relleno */
+.adoption-vista[aria-pressed='true'] {
+  color: #fff;
+  background: #19a99f;
 }
 
 .adoption-table-container .historial-tabla-bloque {
