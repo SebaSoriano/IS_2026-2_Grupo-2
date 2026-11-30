@@ -20,7 +20,7 @@ import { diaDeHoy, lunesDe, mesActual, semanaActual } from './calendario.js'
 import { bloquesDelDia, formatearHora, horasDelTurno } from './horas.js'
 import { usePermisos, useSesion } from '../sesion/sesion.js'
 
-// estas acciones abren un pop-up para editar turnos; Asistencia cambia la vista y Exportar abre su propio pop-up
+// estas acciones abren un pop-up para editar turnos; Exportar abre su propio pop-up
 const MODAL_POR_ACCION = {
   'Añadir turno': 'crear',
   'Editar turno': 'editar',
@@ -34,6 +34,12 @@ const RUTA_ASISTENCIA = '/intranet/horario/asistencia'
 const vistaDesdeRuta = () =>
   window.location.pathname.replace(/\/+$/, '') === RUTA_ASISTENCIA ? 'asistencia' : 'horario'
 
+// botones para cambiar de vista: [valor, icono, texto]
+const VISTAS = [
+  ['horario', '▦', 'Calendario'],
+  ['asistencia', '✓', 'Asistencia'],
+]
+
 // cada cuanto se revisa si la persona tiene un turno en curso, para mostrar u ocultar el boton "Llegué"
 const REVISAR_LLEGADA_CADA_MS = 60 * 1000
 
@@ -42,7 +48,7 @@ export default function ScheduleSection() {
   // - "Añadir turno" crea un turno nuevo: lo ven todos los roles (puedeAgregar)
   // - "Editar turno" y "Borrar turno" también los ven todos los roles, pero en la lista solo aparecen
   //   los turnos que cada uno puede cambiar (puedeModificarTurno): el Admin todos, el resto solo los propios
-  // - "Asistencia" y "Exportar" solo muestran información: los ve cualquiera
+  // - "Exportar" solo muestra información: lo ve cualquiera
   const { puedeAgregar, puedeAsignarTurnos, puedeModificarTurno } = usePermisos()
   // Veterinaria y Voluntario solo añaden turnos a su nombre: el formulario parte con su persona fija
   const sesion = useSesion()
@@ -112,9 +118,10 @@ export default function ScheduleSection() {
     return () => window.removeEventListener('popstate', sincronizarVista)
   }, [])
 
-  const alternarAsistencia = () => {
-    const ruta = vista === 'asistencia' ? RUTA_HORARIO : RUTA_ASISTENCIA
-    window.history.pushState(null, '', ruta)
+  // botones Calendario / Asistencia: cambian la URL y la vista los sigue
+  const cambiarVista = (nuevaVista) => {
+    if (nuevaVista === vista) return
+    window.history.pushState(null, '', nuevaVista === 'asistencia' ? RUTA_ASISTENCIA : RUTA_HORARIO)
     setVista(vistaDesdeRuta())
   }
 
@@ -205,19 +212,16 @@ export default function ScheduleSection() {
       <div className="area-actions area-actions--horario" role="group" aria-label="Acciones de horario">
         {accionesVisibles.map((action) => (
           <button
-            className={`area-action${action === 'Asistencia' && vista === 'asistencia' ? ' is-active' : ''}`}
+            className="area-action"
             type="button"
             key={action}
             onClick={
-              action === 'Asistencia'
-                ? alternarAsistencia
-                : action === 'Exportar'
-                  ? () => abrirModal('exportar')
-                  : MODAL_POR_ACCION[action]
-                    ? () => abrirModal(MODAL_POR_ACCION[action])
-                    : undefined
+              action === 'Exportar'
+                ? () => abrirModal('exportar')
+                : MODAL_POR_ACCION[action]
+                  ? () => abrirModal(MODAL_POR_ACCION[action])
+                  : undefined
             }
-            aria-pressed={action === 'Asistencia' ? vista === 'asistencia' : undefined}
             disabled={MODAL_POR_ACCION[action] && estado !== 'success'}
           >
             {action}
@@ -237,50 +241,64 @@ export default function ScheduleSection() {
         {errorLlegada && <p className="area-actions__error" role="alert">{errorLlegada}</p>}
       </div>
 
-      {vista === 'asistencia' && (
-        <div className="schedule-table-container">
-          <AttendanceSection cambiosTurnos={cambiosTurnos} />
-        </div>
-      )}
-
-      <div
-        className="schedule-table-container"
-        aria-busy={escala === 'semana' && estado === 'loading'}
-        hidden={vista === 'asistencia'}
-      >
-        <div className="schedule-week">
-          <div className="schedule-escala" role="group" aria-label="Ver horario por">
-            {[['semana', 'Semana'], ['mes', 'Mes']].map(([valor, texto]) => (
+      <div className="schedule-table-container">
+        {/* barra de arriba: Semana | Mes y el selector de periodo al centro (solo en el calendario),
+            y los botones de vista a la derecha (en las dos vistas) */}
+        <div className="schedule-barra">
+          {vista === 'horario' && (
+            <div className="schedule-week">
+              <div className="schedule-escala" role="group" aria-label="Ver horario por">
+                {[['semana', 'Semana'], ['mes', 'Mes']].map(([valor, texto]) => (
+                  <button
+                    type="button"
+                    key={valor}
+                    className={escala === valor ? 'is-active' : undefined}
+                    aria-pressed={escala === valor}
+                    onClick={() => setEscala(valor)}
+                  >
+                    {texto}
+                  </button>
+                ))}
+              </div>
+              {escala === 'semana' ? (
+                <WeekPicker lunes={semana} onChange={cambiarSemana} />
+              ) : (
+                <MonthPicker mes={mes} onChange={setMes} />
+              )}
+            </div>
+          )}
+          <div className="schedule-vistas" role="group" aria-label="Tipo de vista">
+            {VISTAS.map(([valor, icono, texto]) => (
               <button
+                className="schedule-vista"
                 type="button"
                 key={valor}
-                className={escala === valor ? 'is-active' : undefined}
-                aria-pressed={escala === valor}
-                onClick={() => setEscala(valor)}
+                aria-pressed={vista === valor}
+                onClick={() => cambiarVista(valor)}
               >
-                {texto}
+                <span aria-hidden="true">{icono}</span> {texto}
               </button>
             ))}
           </div>
-          {escala === 'semana' ? (
-            <WeekPicker lunes={semana} onChange={cambiarSemana} />
+        </div>
+
+        {vista === 'asistencia' && <AttendanceSection cambiosTurnos={cambiosTurnos} />}
+
+        <div aria-busy={escala === 'semana' && estado === 'loading'} hidden={vista === 'asistencia'}>
+          {escala === 'mes' ? (
+            <MonthSchedule mes={mes} cambiosTurnos={cambiosTurnos} onVerSemana={verSemana} />
           ) : (
-            <MonthPicker mes={mes} onChange={setMes} />
+            <>
+              {estado === 'loading' && <p role="status">Cargando horario...</p>}
+              {estado === 'error' && (
+                <p className="inventory-error" role="alert">
+                  No se pudo cargar el horario: {errorCarga}
+                </p>
+              )}
+              {estado === 'success' && <ScheduleTable horarios={horarios} />}
+            </>
           )}
         </div>
-        {escala === 'mes' ? (
-          <MonthSchedule mes={mes} cambiosTurnos={cambiosTurnos} onVerSemana={verSemana} />
-        ) : (
-          <>
-            {estado === 'loading' && <p role="status">Cargando horario...</p>}
-            {estado === 'error' && (
-              <p className="inventory-error" role="alert">
-                No se pudo cargar el horario: {errorCarga}
-              </p>
-            )}
-            {estado === 'success' && <ScheduleTable horarios={horarios} />}
-          </>
-        )}
       </div>
 
       {modal === 'exportar' && (

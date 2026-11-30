@@ -16,7 +16,7 @@ const formularioVacio = {
   observaciones_adoptante: '',
 }
 
-// Popup para ingresar a mano un adoptante (ej: alguien que llegó al refugio)
+// Popup para añadir a mano un adoptante
 // y asignarle uno de los animales disponibles. La solicitud queda "en proceso".
 export default function AdoptionForm({ onClose, onSaved }) {
   const [formulario, setFormulario] = useState(formularioVacio)
@@ -113,7 +113,7 @@ export default function AdoptionForm({ onClose, onSaved }) {
     >
       <form className="adoption-form" onSubmit={enviarFormulario}>
         <div className="adoption-dialog-header">
-          <h2 id="adoption-dialog-title">Ingresar adoptante</h2>
+          <h2 id="adoption-dialog-title">Añadir adoptante</h2>
           <button
             className="adoption-dialog-close"
             type="button"
@@ -263,7 +263,7 @@ export default function AdoptionForm({ onClose, onSaved }) {
             Cancelar
           </button>
           <button className="adoption-form__submit" type="submit" disabled={enviando}>
-            {enviando ? 'Guardando...' : formulario.id_animal ? 'Ingresar y asignar' : 'Ingresar adoptante'}
+            {enviando ? 'Guardando...' : formulario.id_animal ? 'Añadir y asignar' : 'Añadir adoptante'}
           </button>
         </div>
       </form>

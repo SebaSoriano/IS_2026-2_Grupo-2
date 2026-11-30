@@ -320,6 +320,9 @@ export default function HistorialForm({ registro, onClose, onSaved }) {
             onElegir={(opcion) => cambiarValores({ tratamiento: opcion.texto })}
             placeholder="Ej: Vacuna Antirrábica"
             maxLength={100}
+            // Se muestran todos los procedimientos del catálogo
+            // La lista mantiene su alto de siempre y se recorre con scroll.
+            maximo={Infinity}
             error={errorTratamiento}
             required
             extra={

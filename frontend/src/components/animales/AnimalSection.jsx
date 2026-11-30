@@ -11,6 +11,12 @@ import './AnimalSection.css'
 import '../historialMedico/HistorialSection.css'
 import { usePermisos } from '../../sesion/sesion.js'
 
+// Cantidad de animales por página, la misma que usan Historial Médico y Adopción.
+// La paginación se hace en el navegador: GET /api/animales entrega la lista completa
+// (no recibe página ni límite) y el frontend muestra solo un pedazo de 15 animales.
+// Se usa para las dos vistas: en Tarjetas también se ven 15 animales por página.
+const ANIMALES_POR_PAGINA = 15
+
 export default function AnimalSection() {
   // todos los roles ven "Añadir Animal" (puedeAgregar);
   // "Modificar" y "Eliminar" solo los ven Admin y Veterinaria (puedeEditar), el Voluntario no
@@ -31,6 +37,8 @@ export default function AnimalSection() {
   const [filtros, setFiltros] = useState({})
   // true = el popup del carrusel de fotos está abierto
   const [carruselAbierto, setCarruselAbierto] = useState(false)
+  // Página que se está viendo (empieza en 1). La comparten la tabla y las tarjetas
+  const [pagina, setPagina] = useState(1)
 
   // Pedir los animales al entrar a la pestaña y cada vez que cambian los filtros.
   // "cancelado" evita que una respuesta vieja pise a una nueva si se busca dos veces seguidas
@@ -60,6 +68,8 @@ export default function AnimalSection() {
     setFiltros(nuevosFiltros)
     setSeleccionadoId(null)
     setMensaje(null)
+    // Con otros filtros la lista cambia, así que se vuelve a la primera página
+    setPagina(1)
   }
 
   // ¿Hay algún filtro con valor? Sirve para elegir el mensaje cuando la lista sale vacía
@@ -67,6 +77,18 @@ export default function AnimalSection() {
 
   const animalSeleccionado =
     animales.find((animal) => animal.id_animal === seleccionadoId) ?? null
+
+  const totalPaginas = Math.max(1, Math.ceil(animales.length / ANIMALES_POR_PAGINA))
+  // Si la página guardada ya no existe se muestra la última que queda
+  const paginaActual = Math.min(pagina, totalPaginas)
+  // slice(inicio, fin) saca una copia de la lista desde "inicio" hasta antes de "fin".
+  const inicio = (paginaActual - 1) * ANIMALES_POR_PAGINA
+  const animalesDeLaPagina = animales.slice(inicio, inicio + ANIMALES_POR_PAGINA)
+
+  function cambiarPagina(nuevaPagina) {
+    setPagina(nuevaPagina)
+    setSeleccionadoId(null)
+  }
 
   // Si se aprieta el animal que ya estaba seleccionado, se deselecciona;
   // si se aprieta otro, se selecciona ese
@@ -109,6 +131,8 @@ export default function AnimalSection() {
       // fotos: [] va primero: si el backend devolvió fotos, las de "animal" la reemplazan
       // (el backend ya devuelve estado_animal: 'disponible')
       setAnimales([{ fotos: [], ...animal }, ...animales])
+      // El animal nuevo queda primero en la lista, así que se vuelve a la página 1 para verlo
+      setPagina(1)
       setMensaje({ tipo: 'exito', texto: `Animal registrado con el id ${animal.nombre_animal}` })
     } else {
       setAnimales(
@@ -188,87 +212,123 @@ export default function AnimalSection() {
           </p>
         )}
 
-        {estado === 'listo' && vista === 'tarjetas' && (
-          <HistorialTarjetas
-            animales={animales}
-            seleccionadoId={seleccionadoId}
-            onElegirAnimal={(animal) => alternarSeleccion(animal.id_animal)}
-          />
-        )}
+        {estado === 'listo' && (
+          <div className="historial-tabla-bloque">
+            <div className="historial-tabla-bloque__encabezado">
+              <h3 className="historial-tabla-bloque__titulo" id="animal-tabla-titulo">
+                Animales registrados ({animales.length} en total)
+              </h3>
 
-        {estado === 'listo' && vista === 'tabla' && (
-          <div className="animal-table-scroll">
-            <table className="animal-table">
-              <caption>Animales registrados</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Seleccionar</th>
-                  <th scope="col">Foto</th>
-                  <th scope="col">Nombre</th>
-                  <th scope="col">Especie</th>
-                  <th scope="col">Sexo</th>
-                  <th scope="col">Vía de ingreso</th>
-                  <th scope="col">Edad</th>
-                  <th scope="col">Peso (kg)</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Observaciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {animales.length === 0 ? (
-                  <tr>
-                    <td className="animal-table-empty" colSpan="10">
-                      {hayFiltros
-                        ? 'No hay animales que coincidan con los filtros.'
-                        : 'No hay animales registrados.'}
-                    </td>
-                  </tr>
-                ) : (
-                  animales.map((animal) => (
-                    <tr
-                      key={animal.id_animal}
-                      className={animal.id_animal === seleccionadoId ? 'is-selected' : ''}
-                      onClick={() => alternarSeleccion(animal.id_animal)}
-                    >
-                      <td>
-                        {/* checkbox en vez de radio: un radio no se puede desmarcar */}
-                        <input
-                          type="checkbox"
-                          aria-label={`Seleccionar animal ${animal.nombre_animal}`}
-                          checked={animal.id_animal === seleccionadoId}
-                          onChange={() => alternarSeleccion(animal.id_animal)}
-                          onClick={(event) => event.stopPropagation()}
-                        />
-                      </td>
-                      <td>
-                        {animal.foto_animal ? (
-                          <img
-                            className="animal-table__foto"
-                            src={animal.foto_animal}
-                            alt={`Foto de ${animal.nombre_animal}`}
-                          />
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td>{animal.nombre_animal || '—'}</td>
-                      <td>{animal.especie_animal}</td>
-                      <td>{SEXOS_ANIMAL[animal.sexo_animal] ?? '—'}</td>
-                      <td>{animal.via_ingreso}</td>
-                      <td>{textoEdad(animal.fecha_nacimiento_animal)}</td>
-                      <td>{animal.peso_animal}</td>
-                      <td>
-                        {/* la clase cambia el color según el estado (ver AnimalSection.css) */}
-                        <span className={`animal-estado animal-estado--${animal.estado_animal}`}>
-                          {ESTADOS_ANIMAL[animal.estado_animal] ?? animal.estado_animal}
-                        </span>
-                      </td>
-                      <td>{animal.observaciones_animal || '—'}</td>
+              {/* La paginación solo aparece si hay más de una página */}
+              {totalPaginas > 1 && (
+                <nav className="historial-paginacion" aria-label="Páginas de animales">
+                  <button
+                    type="button"
+                    onClick={() => cambiarPagina(paginaActual - 1)}
+                    disabled={paginaActual === 1}
+                  >
+                    Anterior
+                  </button>
+                  <span>
+                    Página {paginaActual} de {totalPaginas}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => cambiarPagina(paginaActual + 1)}
+                    disabled={paginaActual === totalPaginas}
+                  >
+                    Siguiente
+                  </button>
+                </nav>
+              )}
+            </div>
+
+            {/* Vista Tarjetas: solo los animales de la página actual */}
+            {vista === 'tarjetas' && (
+              <div className="animal-tarjetas-pagina">
+                <HistorialTarjetas
+                  animales={animalesDeLaPagina}
+                  seleccionadoId={seleccionadoId}
+                  onElegirAnimal={(animal) => alternarSeleccion(animal.id_animal)}
+                />
+              </div>
+            )}
+
+            {/* Vista Tabla: solo los animales de la página actual */}
+            {vista === 'tabla' && (
+              <div className="historial-tabla-bloque__scroll">
+                <table className="animal-table" aria-labelledby="animal-tabla-titulo">
+                  <thead>
+                    <tr>
+                      <th scope="col">Seleccionar</th>
+                      <th scope="col">Foto</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Especie</th>
+                      <th scope="col">Sexo</th>
+                      <th scope="col">Vía de ingreso</th>
+                      <th scope="col">Edad</th>
+                      <th scope="col">Peso (kg)</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Observaciones</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {animales.length === 0 ? (
+                      <tr>
+                        <td className="animal-table-empty" colSpan="10">
+                          {hayFiltros
+                            ? 'No hay animales que coincidan con los filtros.'
+                            : 'No hay animales registrados.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      animalesDeLaPagina.map((animal) => (
+                        <tr
+                          key={animal.id_animal}
+                          className={animal.id_animal === seleccionadoId ? 'is-selected' : ''}
+                          onClick={() => alternarSeleccion(animal.id_animal)}
+                        >
+                          <td>
+                            {/* checkbox en vez de radio: un radio no se puede desmarcar */}
+                            <input
+                              type="checkbox"
+                              aria-label={`Seleccionar animal ${animal.nombre_animal}`}
+                              checked={animal.id_animal === seleccionadoId}
+                              onChange={() => alternarSeleccion(animal.id_animal)}
+                              onClick={(event) => event.stopPropagation()}
+                            />
+                          </td>
+                          <td>
+                            {animal.foto_animal ? (
+                              <img
+                                className="animal-table__foto"
+                                src={animal.foto_animal}
+                                alt={`Foto de ${animal.nombre_animal}`}
+                              />
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td>{animal.nombre_animal || '—'}</td>
+                          <td>{animal.especie_animal}</td>
+                          <td>{SEXOS_ANIMAL[animal.sexo_animal] ?? '—'}</td>
+                          <td>{animal.via_ingreso}</td>
+                          <td>{textoEdad(animal.fecha_nacimiento_animal)}</td>
+                          <td>{animal.peso_animal}</td>
+                          <td>
+                            {/* la clase cambia el color según el estado (ver AnimalSection.css) */}
+                            <span className={`animal-estado animal-estado--${animal.estado_animal}`}>
+                              {ESTADOS_ANIMAL[animal.estado_animal] ?? animal.estado_animal}
+                            </span>
+                          </td>
+                          <td>{animal.observaciones_animal || '—'}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>

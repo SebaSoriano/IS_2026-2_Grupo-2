@@ -1,7 +1,13 @@
 import { z } from 'zod';
+import { hoy } from '../utils/fechas.js';
 
 const fecha = z.string()
   .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Debe ser una fecha válida')
+  .refine((value) => {
+    const fechaIso = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(value)?.[1];
+    if (fechaIso) return fechaIso <= hoy().toISOString().slice(0, 10);
+    return new Date(value) <= new Date();
+  }, 'La fecha de ingreso no puede ser futura')
   .transform((value) => new Date(value));
 
 function getTomorrowDateString() {
@@ -58,14 +64,14 @@ function validarUnidadYCantidad(datos, ctx, esCreacion = false) {
   if (datos.cantidad !== undefined) {
     const esGramoDeAlimentacion =
       datos.tipo_insumo === 'Alimentación' && datos.unidad_medida === 'g';
-    const maximo = esGramoDeAlimentacion ? 99_999 : 99;
+    const maximo = esGramoDeAlimentacion ? 99_999 : 1_000;
 
     if (datos.cantidad > maximo) {
       error(
         'cantidad',
         esGramoDeAlimentacion
           ? 'La cantidad máxima es 99999 g'
-          : 'Para cantidades mayores a 99, selecciona gramos en insumos de alimentación',
+          : `La cantidad máxima es 1000 ${datos.unidad_medida === 'kg' ? 'kg' : 'unidades'}`,
       );
     }
   }

@@ -54,10 +54,15 @@ const EMPTY_FORM = {
 }
 
 function getTodayDateString() {
-  const today = new Date()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  return `${today.getFullYear()}-${month}-${day}`
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Santiago',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  )
+  return `${parts.year}-${parts.month}-${parts.day}`
 }
 
 function getTomorrowDateString() {
@@ -427,7 +432,7 @@ export default function InventoryForm({
             name="cantidad"
             type="number"
             min="0"
-            max={form.unidad_medida === 'g' ? '99999' : '99'}
+            max={form.unidad_medida === 'g' ? '99999' : '1000'}
             step="1"
             value={form.cantidad}
             onChange={updateFormField}
@@ -444,6 +449,7 @@ export default function InventoryForm({
           <input
             name="fecha_ingreso"
             type="date"
+            max={todayDateString}
             value={form.fecha_ingreso}
             onChange={updateFormField}
             required

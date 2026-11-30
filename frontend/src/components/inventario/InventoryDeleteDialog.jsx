@@ -55,7 +55,9 @@ export default function InventoryDeleteDialog({
         <p id="inventory-delete-description">
           ¿Seguro que deseas eliminar {selectedCount === 1
             ? 'el registro seleccionado'
-            : `los ${selectedCount} registros seleccionados`}? Esta acción no se puede deshacer.
+            : `los ${selectedCount} registros seleccionados`}? Los insumos que ya tienen historial médico,
+          consumos o movimientos asociados no se borran: se dan de baja (dejan de aparecer en el inventario,
+          pero su historial se conserva). Esta acción no se puede deshacer.
         </p>
         <div className="inventory-form-actions">
           <button

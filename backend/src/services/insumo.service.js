@@ -3,6 +3,7 @@
 //este import hace que se ocupe una sola instancia
 import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
+import { estaVencido } from '../utils/fechas.js';
 
 // estandarizacion de lo que se mostrar publicamente del usuario, esto para evitar volver a escribir las mismas lineas de codigo
 // nunca incluir la contrasena
@@ -24,9 +25,10 @@ const claveLote = (insumo) => JSON.stringify([
     : '',
 ]);
 
-//obtener todos los insumos incluyendo el usuario que registro el insumo
+// obtener todos los insumos activos (los dados de baja no aparecen), incluyendo el usuario que los registró
 export async function getAllInsumos() {
   return prisma.insumo.findMany({
+    where: { dado_de_baja_en: null },
     include: {
       usuario: usuarioPublico,
     },
@@ -36,6 +38,8 @@ export async function getAllInsumos() {
 export async function getInsumosVencenEntre(fechaInicio, fechaFin) {
   return prisma.insumo.findMany({
     where: {
+      dado_de_baja_en: null,
+      cantidad: { gt: 0 },
       fecha_vencimiento: {
         gte: fechaInicio,
         lt: fechaFin,
@@ -94,7 +98,7 @@ export async function updateInsumo(id, data) {
       }
 
       const cantidad = datosInsumo.cantidad;
-      const maximo = anterior.unidad_medida === 'g' ? 99_999 : 99;
+      const maximo = anterior.unidad_medida === 'g' ? 99_999 : 1_000;
       if (anterior.cantidad + cantidad > maximo) {
         throw new HttpError(
           400,
@@ -187,8 +191,53 @@ export async function terminarEnvase(id, rut_usuario) {
   });
 }
 
-export async function deleteInsumo(id) {
-  return prisma.insumo.delete({ where: { id } });
+export async function deleteInsumo(id, rut_usuario) {
+  try {
+    await prisma.insumo.delete({ where: { id } });
+    return { dadoDeBaja: false };
+  } catch (error) {
+    if (error.code !== 'P2003') throw error;
+  }
+
+  const insumo = await darDeBaja(id, rut_usuario);
+  return { dadoDeBaja: true, insumo };
+}
+
+async function darDeBaja(id, rut_usuario) {
+  return prisma.$transaction(async (tx) => {
+    const insumo = await tx.insumo.findUnique({ where: { id } });
+    if (!insumo) throw new HttpError(404, 'Insumo no encontrado');
+    if (insumo.dado_de_baja_en) throw new HttpError(409, 'El insumo ya fue dado de baja');
+
+    const { count } = await tx.insumo.updateMany({
+      where: { id, cantidad: insumo.cantidad, dado_de_baja_en: null },
+      data: {
+        cantidad: 0,
+        dado_de_baja_en: new Date(),
+        ...(insumo.tipo_control === 'estado' && { estado_envase: 'terminado', fecha_apertura: null }),
+      },
+    });
+    if (count === 0) {
+      throw new HttpError(409, 'El stock del insumo cambió mientras se daba de baja; vuelve a intentarlo');
+    }
+
+    if (insumo.cantidad > 0) {
+      await tx.movimiento_insumo.create({
+        data: {
+          id_insumo: id,
+          tipo: 'baja',
+          cantidad: insumo.cantidad,
+          rut_usuario,
+          descripcion: estaVencido(insumo.fecha_vencimiento) ? 'Baja por vencimiento' : 'Baja del inventario',
+        },
+      });
+    }
+
+    return tx.insumo.findUnique({
+      where: { id },
+      include: { usuario: usuarioPublico },
+    });
+  });
 }
 
 export async function getMovimientos(limite = 100) {

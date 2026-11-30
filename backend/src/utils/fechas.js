@@ -34,6 +34,11 @@ export const hoy = () => ahoraEnChile().fecha;
 // getUTCDay devuelve 0 para el domingo, por eso se cambia a 7
 export const diaDelHorario = (fecha) => fecha.getUTCDay() || 7;
 
+// un lote esta vencido si su fecha de vencimiento es hoy o anterior, segun la hora de Chile.
+// Un insumo sin fecha de vencimiento (null) nunca vence.
+export const estaVencido = (fechaVencimiento) =>
+    fechaVencimiento != null && fechaVencimiento <= hoy();
+
 // suma (o resta) dias a una fecha
 export const sumarDias = (fecha, dias) => new Date(fecha.getTime() + dias * 24 * 60 * 60 * 1000);
 

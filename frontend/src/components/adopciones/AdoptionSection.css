@@ -73,8 +73,11 @@
   color: #536d6e;
   font-size: 0.875rem;
 }
-/* Botón de la vista activa ("Animales Disponibles" o "Adopciones Registradas") */
-.area-actions--adopcion .area-action.is-active {
-  color: #064c3e;
-  background: #19efa0;
+
+.adopcion-vistas {
+  justify-self: end;
+}
+
+.adoption-table-container .historial-tabla-bloque {
+  min-width: 0;
 }

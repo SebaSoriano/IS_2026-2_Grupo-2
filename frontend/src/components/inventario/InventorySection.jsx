@@ -177,6 +177,11 @@ export default function InventorySection({
       )
 
       if (deletedIds.length > 0) {
+        // La API responde { dadoDeBaja: true } cuando el insumo tenía referencias y se dio de baja.
+        const dadosDeBaja = results.filter(
+          (result) => result.status === 'fulfilled' && result.value?.dadoDeBaja,
+        ).length
+        const eliminados = deletedIds.length - dadosDeBaja
         const deletedIdSet = new Set(deletedIds)
         setInsumos((currentInsumos) =>
           currentInsumos.filter((insumo) => !deletedIdSet.has(insumo.id)),
@@ -184,11 +189,19 @@ export default function InventorySection({
         setSelectedIds((currentIds) =>
           new Set([...currentIds].filter((id) => !deletedIdSet.has(id))),
         )
-        setSuccessMessage(
-          deletedIds.length === 1
-            ? 'El insumo se eliminó correctamente.'
-            : `Se eliminaron ${deletedIds.length} insumos correctamente.`,
-        )
+        const partes = []
+        if (eliminados > 0) {
+          partes.push(eliminados === 1 ? '1 insumo eliminado' : `${eliminados} insumos eliminados`)
+        }
+        if (dadosDeBaja > 0) {
+          partes.push(
+            dadosDeBaja === 1
+              ? '1 insumo dado de baja (tiene historial asociado, que se conserva)'
+              : `${dadosDeBaja} insumos dados de baja (tienen historial asociado, que se conserva)`,
+          )
+        }
+        setSuccessMessage(`${partes.join(' y ')}.`)
+        if (dadosDeBaja > 0) setVersionMovimientos((version) => version + 1)
       }
 
       if (failedResults.length > 0) {

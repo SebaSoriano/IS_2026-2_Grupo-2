@@ -13,7 +13,8 @@
   white-space: nowrap;
 }
 
-.inventory-movimiento--salida {
+.inventory-movimiento--salida,
+.inventory-movimiento--baja {
   color: #a32121;
   background: #fde8e8;
 }
