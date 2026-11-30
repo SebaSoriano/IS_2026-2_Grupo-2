@@ -171,10 +171,14 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
         if (puedeCambiarEstado) {
             datos.estado_animal = formulario.estado_animal
         }
-        
-        // Si está adoptado, se envía SOLO el estado (el backend rechaza cualquier otro campo)
+
+        // Si está adoptado, se envía el estado y las observaciones de la devolución
+        // (el backend rechaza cualquier otro campo)
         if (soloEstado) {
-            datos = { estado_animal: 'disponible' }
+            datos = {
+                estado_animal: 'disponible',
+                observaciones_animal: formulario.observaciones_animal,
+            }
         }
 
         try {
@@ -262,6 +266,27 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
                 </span>
                 {errores.estado_animal && (
                     <span className="animal-form__error">{errores.estado_animal}</span>
+                )}
+                </label>
+            )}
+
+            {/* Animal adoptado que se marca como devuelto: se anota cómo fue la devolución */}
+            {soloEstado && formulario.estado_animal === 'disponible' && (
+                <label className="animal-form__field">
+                Observaciones de la devolución
+                <textarea
+                    name="observaciones_animal"
+                    value={formulario.observaciones_animal}
+                    onChange={cambiarCampo}
+                    rows={4}
+                    maxLength={1000}
+                    placeholder="Ej: lo devolvieron porque la familia se mudó; llegó en buen estado"
+                />
+                <span className="animal-form__help">
+                    Aquí aparecen las observaciones actuales del animal: agrega cómo y por qué se devolvió.
+                </span>
+                {errores.observaciones_animal && (
+                    <span className="animal-form__error">{errores.observaciones_animal}</span>
                 )}
                 </label>
             )}

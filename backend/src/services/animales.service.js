@@ -123,9 +123,11 @@ export async function updateAnimal(id, datos) {
 
   // Reglas según el estado actual
   if (animal.estado_animal === 'adoptado') {
-    // Un animal adoptado solo acepta UN cambio: volver a "disponible" (lo devolvieron al hogar)
-    const campos = Object.keys(datos);
-    const esDevolucion = campos.length === 1 && datos.estado_animal === 'disponible';
+    // Un animal adoptado solo puede volver a "disponible" cuando es devuelto al hogar.
+    // Junto con eso se pueden anotar las observaciones de cómo fue la devolución.
+    const camposPermitidos = ['estado_animal', 'observaciones_animal'];
+    const soloCamposPermitidos = Object.keys(datos).every((campo) => camposPermitidos.includes(campo));
+    const esDevolucion = datos.estado_animal === 'disponible' && soloCamposPermitidos;
     if (!esDevolucion) {
       throw new HttpError(409, 'Un animal adoptado no se puede modificar; solo se puede marcar como disponible si fue devuelto');
     }
