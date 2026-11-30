@@ -699,7 +699,6 @@ export function urlCv(idPostulacion) {
   return `${API_BASE_URL}/postulaciones/${idPostulacion}/cv`
 }
 
-// fecha_entrevista: "2026-12-01T15:30". Responde la postulación + correo_enviado (true/false)
 export function agendarEntrevista(idPostulacion, fecha_entrevista) {
   return sendJson('PATCH', `/postulaciones/${idPostulacion}/entrevista`, { fecha_entrevista })
 }
