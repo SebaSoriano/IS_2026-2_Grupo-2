@@ -133,10 +133,7 @@ export default function HistorialSection() {
     }
   }
 
-  // Al hacer click en una tarjeta se vuelve a la tabla mostrando solo los registros de ese animal.
-  // Es lo mismo que escribir su nombre en el campo "Animal" y presionar "Buscar":
-  // se mantienen los demás filtros (veterinario y fechas) y solo se cambia el animal.
-  // Se suma 1 a versionBuscador para que el campo "Animal" muestre el nombre elegido.
+  // Al hacer click en una tarjeta se vuelve a la tabla mostrando solo los registros de ese animal
   function elegirAnimal(animal) {
     buscar({ ...filtros, animal: animal.nombre_animal })
     setVista('tabla')

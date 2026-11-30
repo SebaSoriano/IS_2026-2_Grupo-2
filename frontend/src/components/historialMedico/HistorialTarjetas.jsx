@@ -2,7 +2,7 @@ import fotoGato from '../../assets/cat.png'
 import fotoPerro from '../../assets/perro.png'
 import { textoEdad } from '../../utils/edad.js'
 
-// foto de ejemplo según la especie. La tabla "animales" todavía no guarda fotos
+// foto de ejemplo según la especie
 function fotoDeEjemplo(especie) {
   const especieNormalizada = especie.trim().toLowerCase()
   if (especieNormalizada === 'gato') return fotoGato

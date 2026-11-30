@@ -37,12 +37,9 @@ const formatearRegistro = (registro) =>
     })),
   };
 
-// traduce los filtros que llegan desde la URL al algo que entiende Prisma.
 const construirFiltros = (filtros) => {
   const where = {};
 
-  // contains busca el texto en cualquier parte y mode
-  // así "choco" encuentra "Chocolito" y "gonzalez" encuentra "Dra. Sofia Gonzalez".
   // Prisma hace el JOIN entre historial_medico y animales por su cuenta.
   if (filtros.animal) {
     where.animal = { nombre_animal: { contains: filtros.animal, mode: 'insensitive' } };
@@ -99,8 +96,6 @@ const construirOrden = ({ orden, direccion }) => {
   return [columnas[orden], ...ORDEN_DE_REGISTRO];
 };
 
-// listado de registros médicos, del más reciente al más antiguo
-// además de los registros devuelve el total, para que el frontend sepa cuántas páginas hay.
 export const getHistoriales = async (filtros) => {
   const { limite, pagina } = filtros;
   const where = construirFiltros(filtros);
@@ -123,7 +118,6 @@ export const getHistoriales = async (filtros) => {
 
 
 // Máximo de registros que se ponen en el PDF de la tabla (unas 40 páginas).
-// Si hay más, el PDF incluye los más recientes y lo avisa en el encabezado.
 const MAXIMO_REGISTROS_PDF = 1000;
 
 // Registros para exportar a PDF: los mismos filtros y el mismo orden que la tabla,
@@ -144,7 +138,6 @@ export const getHistorialesParaPdf = async (filtros) => {
 };
 
 // Detalle de un registro médico. Si no existe, findUnique devuelve null
-// y responde 404.
 export const getHistorialById = async (id) => {
   const registro = await prisma.historial_medico.findUnique({
     where: { id_historial: id },
@@ -163,7 +156,6 @@ const verificarAnimal = async (id_animal) => {
 // y 'unidad' se escribe en plural, por ejemplo "quedan 3 unidades" o "quedan 12 kg".
 const textoUnidad = (unidad_medida) => (unidad_medida === 'unidad' ? 'unidades' : unidad_medida);
 
-// nombre de un insumo para los mensajes de error
 const nombreInsumo = (insumo) => insumo.descripcion ?? insumo.tipo_insumo;
 
 // Descuenta "cantidad" de un insumo del inventario, usando la transacción "tx".
@@ -229,7 +221,6 @@ const verificarUsoPermitido = (insumo, cantidad, anterior) => {
 };
 
 // Revisa la lista de insumos que llegó del formulario contra la tabla Insumo y la deja lista para guardar.
-// Se necesita consultar la base de datos porque el schema no sabe de qué tipo es cada insumo:
 const prepararInsumos = async (tx, insumos, anteriores = []) => {
   // "in" trae de una vez todos los insumos cuyos id estén en la lista
   const filas = await tx.insumo.findMany({ where: { id: { in: insumos.map((uso) => uso.id_insumo) } } });
@@ -324,7 +315,6 @@ const actualizarEnvasesTerminados = async (tx, anteriores, nuevos) => {
     // El envase que vuelve es el que se estaba usando, así que el insumo queda "abierto".
     // La fecha de apertura original se borró al terminarlo; si no hay otro envase abierto
     // (que tendría su propia fecha) se anota la fecha de hoy.
-    // dado_de_baja_en: null en el where en ese caso count es 0 y no se anota la devolución
     const { count } = await tx.insumo.updateMany({
       where: { id: id_insumo, dado_de_baja_en: null },
       data: {
@@ -371,7 +361,6 @@ const ajustarInventario = async (tx, anteriores, nuevos) => {
         insumosConStockBajo.push(insumo);
       }
     } else if (diferencia < 0) {
-      // -diferencia convierte el -1 del ejemplo en 1 que se devuelve.
       // Si el insumo está dado de baja no se devuelve nada, y entonces tampoco se anota el movimiento.
       const devuelto = await devolverAlInventario(tx, id_insumo, -diferencia);
       if (devuelto) movimientos.push({ id_insumo, tipo: 'devolucion', cantidad: -diferencia });

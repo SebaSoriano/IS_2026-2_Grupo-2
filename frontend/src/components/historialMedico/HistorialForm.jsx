@@ -30,12 +30,12 @@ const formularioVacio = {
   fecha_tratamiento: '',
   veterinario: '',
   observaciones: '',
-  // insumos usados: lista de { id_insumo, cantidad } que arma HistorialInsumos
+  // insumos usados: lista de { id_insumo, cantidad, envase_terminado } que arma HistorialInsumos
   insumos: [],
 }
 
 // los inputs trabajan con texto: el id se pasa a String y de la fecha
-// "2025-03-06T00:00:00.000Z" se toman los 10 primeros caracteres ("2025-03-06"),
+// "2025-03-06T00:00:00.000Z" se toman los 10 primeros caracteres ("2025-03-06").
 function formularioDesdeRegistro(registro) {
   return {
     id_animal: String(registro.id_animal),
@@ -100,7 +100,7 @@ export default function HistorialForm({ registro, onClose, onSaved }) {
       ? 'Elige un animal de la lista'
       : ''
 
-  // Opciones para el Autocompletar: el nombre sirve como valor y como texto
+  // Opciones para el Autocompletar: valor = id del procedimiento, texto = su nombre
   const opcionesProcedimientos = procedimientos.map((procedimiento) => ({
     valor: procedimiento.id_procedimiento,
     texto: procedimiento.nombre,

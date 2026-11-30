@@ -36,8 +36,7 @@ function detalleEnLista(insumo, disponible) {
   return `quedan ${cantidadConUnidad(disponible, insumo.unidad_medida)}`
 }
 
-// Selector de los insumos usados en un tratamiento. Muestra el inventario en una 
-// lista desplegable
+// Selector de los insumos usados en un tratamiento
 export default function HistorialInsumos({
   elegidos,
   onChange,
