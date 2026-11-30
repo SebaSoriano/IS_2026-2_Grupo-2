@@ -17,8 +17,6 @@ const formularioVacio = {
     observaciones_animal: '',
 }
 
-// Opciones para la vía de ingreso
-const viasDeIngreso = VIAS_DE_INGRESO
 // Opciones para la especie (el refugio solo recibe perros y gatos)
 const especies = ['Perro', 'Gato']
 // Fotos permitidas (las mismas que acepta el backend) y peso máximo: 3 MB
@@ -104,32 +102,6 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
         setVistasPrevias(archivos.map((archivo) => URL.createObjectURL(archivo)))
     }
 
-    // Se ejecuta cuando el usuario elige uno o varios archivos
-    function seleccionarFotos(event) {
-        // files no es un arreglo normal; Array.from lo convierte para poder usar .find y .map
-        const archivos = Array.from(event.target.files)
-        setErrorFoto('')
-
-        let error = ''
-        if (archivos.length > MAXIMO_FOTOS_POR_SUBIDA) {
-            error = `Puedes subir como máximo ${MAXIMO_FOTOS_POR_SUBIDA} fotos a la vez`
-        } else if (archivos.find((archivo) => !TIPOS_FOTO.includes(archivo.type))) {
-            error = 'Las fotos deben ser imágenes JPG, PNG o WEBP'
-        } else if (archivos.find((archivo) => archivo.size > TAMANO_MAXIMO_FOTO)) {
-            error = 'Cada foto puede pesar como máximo 3 MB'
-        }
-
-        if (error) {
-            setErrorFoto(error)
-            setArchivosFotos([])
-            setVistasPrevias([])
-            event.target.value = ''
-            return
-        }
-
-        setArchivosFotos(archivos)
-        setVistasPrevias(archivos.map((archivo) => URL.createObjectURL(archivo)))
-    }
 
     // Referencia al <dialog> para poder abrirlo
     const dialogRef = useRef(null)
@@ -156,9 +128,9 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
 
     // Si el animal tiene una vía de ingreso que no está en la lista, se agrega como opción
     const opcionesVia =
-        formulario.via_ingreso && !viasDeIngreso.includes(formulario.via_ingreso)
-        ? [formulario.via_ingreso, ...viasDeIngreso]
-        : viasDeIngreso
+        formulario.via_ingreso && !VIAS_DE_INGRESO.includes(formulario.via_ingreso)
+        ? [formulario.via_ingreso, ...VIAS_DE_INGRESO]
+        : VIAS_DE_INGRESO
 
     function cambiarCampo(event) {
         const nombreCampo = event.target.name
@@ -184,7 +156,7 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
         setMensajeError('')
         setEnviando(true)
 
-        // Los inputs entregan texto; el backend espera números en elpeso
+        // Los inputs entregan texto; el backend espera números en el peso
         let datos = {
             nombre_animal: formulario.nombre_animal,
             especie_animal: formulario.especie_animal,
@@ -244,13 +216,13 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
             setEnviando(false)
         }
     }
-// Elemento dialog con el formulario.
+
     return (
         <dialog
         className="animal-dialog"
         ref={dialogRef}
         aria-labelledby="animal-dialog-title"
-        onCancel={(event) => { // Se cierra el popup al apretar ESC o hacer click fuera del dialog
+        onCancel={(event) => { // Esc cierra el popup
             event.preventDefault()
             cerrar()
         }}
@@ -406,7 +378,7 @@ export default function AnimalForm({ animal, onClose, onSaved }) {
             </label>
             </div>
 
-            {/* Estado: solo al modificar. Si está en proceso o adoptado se muestra sin poder cambiarlo */}
+            {{/* Estado: solo al modificar. Si está en proceso de adopción, se muestra sin poder cambiarlo */}}
             {esEdicion && (
                 <label className="animal-form__field">
                 Estado

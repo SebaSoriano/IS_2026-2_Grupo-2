@@ -16,10 +16,10 @@ import './AdoptionSection.css'
 import '../historialMedico/HistorialSection.css'
 import { usePermisos } from '../../sesion/sesion.js'
 
-// Muestra una fecha de la base de datos como dd-mm-aaaa
+// Muestra una fecha de la base de datos como dd-mm-aaaa (en la hora de Chile)
 function formatearFecha(valor) {
   if (!valor) return '—'
-  return new Date(valor).toLocaleDateString('es-CL', { timeZone: 'UTC' })
+  return new Date(valor).toLocaleDateString('es-CL')
 }
 
 // Muestra fecha y hora (para la visita), ej: 20-11-2026, 15:30
@@ -227,8 +227,7 @@ export default function AdoptionSection() {
   return (
     <>
       {/* Columna de botones de la izquierda, igual que en Animales e Historial Médico:
-          primero los de "Añadir", después los que necesitan una fila seleccionada y al final los de "Ver".
-          Los botones para cambiar de vista ya no están aquí: se movieron a la barra de arriba de la tabla */}
+          primero los de "Añadir", después los que necesitan una fila seleccionada y al final los de "Ver" */}
       <div
         className="area-actions area-actions--adopcion"
         role="group"
@@ -446,7 +445,7 @@ export default function AdoptionSection() {
                     </tr>
                   ) : (
                     adopcionesDePagina.map((adopcion) => (
-                      <tr key={`${adopcion.id_animal}-${adopcion.id_adoptante}`}>
+                      <tr key={`${adopcion.id_usuario}-${adopcion.id_animal}-${adopcion.id_adoptante}`}>
                         <td>{formatearFecha(adopcion.fecha_adopcion)}</td>
                         <td>{adopcion.animal?.nombre_animal ?? '—'}</td>
                         <td>{adopcion.animal?.especie_animal ?? '—'}</td>

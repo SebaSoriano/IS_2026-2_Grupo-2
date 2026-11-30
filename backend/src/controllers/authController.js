@@ -1,7 +1,5 @@
 import prisma from '../config/prisma.js';
-// importando bcrypt desbloqueamos el hash y no trabajamos 
-// las contraseñas con texto plano
-import bcrypt from "bcryptjs"; // npm install bcrypt
+import bcrypt from "bcryptjs"; // para guardar las contraseñas como hash, nunca en texto plano
 import { firmarToken } from '../utils/jwt.js';
 import { HttpError } from '../middlewares/error.middleware.js';
 import { ROLES } from '../config/roles.js';
@@ -35,15 +33,6 @@ const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(contrasena, salt);
 
-    // Se revisa si el rut tiene un correo registrado
-    //const existingUserByRut = await prisma.usuario.findUnique({ where: { rut_usuario } });
-    //if (existingUserByRut) {
-    //    return res.status(400).json({ error: "Rut ya está registrado" });
-    //}
-    //const existingUser = await prisma.usuario.findUnique({ where: { correo } });
-    //if (existingUser) {
-    //    return res.status(400).json({ error: "Correo ya está registrado" });
-    //}
     // Se crea el usuario en la base de datos con el correo y la contraseña encriptada
     const newUser = await prisma.usuario.create({
         data: {
@@ -60,7 +49,6 @@ const register = async (req, res) => {
         status: "Success",
         data: {
             user: {
-                id: newUser.id,
                 rut_usuario: newUser.rut_usuario,
                 nombre_usuario: newUser.nombre_usuario,
                 telefono: newUser.telefono,
@@ -134,7 +122,7 @@ const login = async (req, res) => {
 // Se usan las mismas opciones con que se creó (path, sameSite, etc.),
 // porque si no coinciden el navegador la trata como otra cookie y no la borra.
 // Esta ruta no exige sesión: si la cookie ya no existe o venció, igual responde bien.
-const logout = async (req, res) => {
+const logout = (req, res) => {
     res.clearCookie(COOKIE_NAME, opcionesCookie);
     res.status(200).json({
         status: "Success",
