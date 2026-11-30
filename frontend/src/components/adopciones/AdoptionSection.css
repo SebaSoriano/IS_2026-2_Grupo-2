@@ -77,3 +77,7 @@
 .adopcion-vistas {
   justify-self: end;
 }
+
+.adoption-table-container .historial-tabla-bloque {
+  min-width: 0;
+}

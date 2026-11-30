@@ -212,7 +212,7 @@ export default function AdoptionSection() {
   // Lista completa de la tabla que se está viendo
   const filas = vista === 'solicitudes' ? solicitudes : adopciones
   const totalPaginas = Math.max(1, Math.ceil(filas.length / FILAS_POR_PAGINA))
-  // Si después de rechazar o adoptar la lista se achica y la página ya no existe
+  // Si después de rechazar o adoptar la lista se achica y la página ya no existe se muestra la última que queda
   const paginaActual = Math.min(pagina, totalPaginas)
   // slice(desde, hasta) corta la lista: la página 1 son las filas 0 a 14, la 2 de 15 a 29...
   const inicio = (paginaActual - 1) * FILAS_POR_PAGINA
@@ -292,35 +292,25 @@ export default function AdoptionSection() {
         )}
       </div>
 
-      {/* historial-contenido es la misma grilla de Historial Médico: la barra arriba y la tabla abajo,
-          separadas por 16px. adoption-table-container se deja por si se le quiere dar algo propio */}
       <div className="historial-contenido adoption-table-container" aria-busy={estado === 'cargando'}>
-        {/* Barra de arriba de la tabla con los botones para cambiar de vista.
-            Usa las mismas clases que la barra de filtros de Animales e Historial Médico
-            (historial-filtros y historial-filtros__vistas), así se ve igual sin escribir CSS nuevo.
-            Adopción no tiene filtros, por eso la barra solo trae los botones de vista, que
-            quedan a la derecha porque historial-filtros__vistas tiene margin-left: auto.
-            aria-pressed indica cuál está activo (se pinta verde, igual que "Tabla" o "Tarjetas").
-            adopcion-vistas (en AdoptionSection.css) hace que el recuadro solo rodee los botones */}
-        <div className="historial-filtros adopcion-vistas">
-          <div className="historial-filtros__vistas" role="group" aria-label="Tipo de vista">
-            <button
-              className="historial-filtros__vista"
-              type="button"
-              aria-pressed={vista === 'solicitudes'}
-              onClick={() => cambiarVista('solicitudes')}
-            >
-              ☰ Solicitudes
-            </button>
-            <button
-              className="historial-filtros__vista"
-              type="button"
-              aria-pressed={vista === 'historial'}
-              onClick={() => cambiarVista('historial')}
-            >
-              ✓ Adopciones Registradas
-            </button>
-          </div>
+        {/* Botones para cambiar de vista, arriba a la derecha de la tabla */}
+        <div className="historial-filtros__vistas adopcion-vistas" role="group" aria-label="Tipo de vista">
+          <button
+            className="historial-filtros__vista"
+            type="button"
+            aria-pressed={vista === 'solicitudes'}
+            onClick={() => cambiarVista('solicitudes')}
+          >
+            ☰ Solicitudes
+          </button>
+          <button
+            className="historial-filtros__vista"
+            type="button"
+            aria-pressed={vista === 'historial'}
+            onClick={() => cambiarVista('historial')}
+          >
+            ✓ Adopciones Registradas
+          </button>
         </div>
 
         {mensaje && (
