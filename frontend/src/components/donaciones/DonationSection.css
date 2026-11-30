@@ -322,7 +322,11 @@
   visibility: hidden;
 }
 
-/* en Estadísticas no hay filtros: la cajita queda solo con los botones de vista, en el mismo lugar */
 .donation-filtros__campos--oculto {
-  display: none;
+  visibility: hidden;
+}
+
+.donation-filtros .donation-filtros__vistas {
+  align-self: center;
+  margin-bottom: 0;
 }

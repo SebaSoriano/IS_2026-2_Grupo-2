@@ -118,7 +118,7 @@ export default function DonationPresencialForm({ onClose, onListo }) {
   }
 
   return (
-    <Modal title="Registrar donación presencial" onClose={onClose} className="donation-modal-confirmar">
+    <Modal title="Registrar donación presencial" onClose={onClose} className="donation-modal-confirmar donation-modal-sin-barra">
       <form className="donation-form" onSubmit={enviar}>
         <p className="donation-form__nota">
           Queda registrada como confirmada y a tu nombre. Si son insumos, se agregan al

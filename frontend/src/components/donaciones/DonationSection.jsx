@@ -220,8 +220,22 @@ const [detalle, setDetalle] = useState(null)
               HistorialSection.css). Los botones de vista van dentro, a la derecha, igual que Tabla / Tarjetas */}
             <div className="historial-filtros donation-filtros" role="search" aria-label="Filtrar donaciones">
               {/* en Estadísticas los filtros se esconden y la cajita queda solo con los botones de vista */}
+              <div className="inventory-views donation-filtros__vistas" role="group" aria-label="Vista de donaciones">
+                {VISTAS.map(({ clave, etiqueta }) => (
+                  <button
+                    key={clave}
+                    type="button"
+                    className="inventory-view-button"
+                    aria-pressed={vista === clave}
+                    onClick={() => cambiarVista(clave)}
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
+              </div>
               <div
                 className={`donation-filtros__campos${vista === 'estadisticas' ? ' donation-filtros__campos--oculto' : ''}`}
+                aria-hidden={vista === 'estadisticas'}
               >
                 {Object.entries(OPCIONES_FILTRO).map(([clave, opciones]) => (
                   <label key={clave} className="historial-filtros__campo">
@@ -286,19 +300,6 @@ const [detalle, setDetalle] = useState(null)
                 </div>
               </div>
 
-              <div className="historial-filtros__vistas" role="group" aria-label="Vista de donaciones">
-                {VISTAS.map(({ clave, etiqueta }) => (
-                  <button
-                    key={clave}
-                    type="button"
-                    className="historial-filtros__vista"
-                    aria-pressed={vista === clave}
-                    onClick={() => cambiarVista(clave)}
-                  >
-                    {etiqueta}
-                  </button>
-                ))}
-              </div>
             </div>
           {vista === 'insumos' && filtros.categoria_insumo && (
             <p className="donation-nota">
