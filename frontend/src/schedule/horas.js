@@ -1,5 +1,5 @@
 // bloques de una hora entre las 08:00 y las 20:00 (igual que el schema de turnos del backend)
-export const HORA_MIN = 8
+const HORA_MIN = 8
 export const HORA_MAX = 20
 export const HORA_PREDETERMINADA = 12
 

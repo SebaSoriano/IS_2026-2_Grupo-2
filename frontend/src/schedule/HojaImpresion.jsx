@@ -6,7 +6,7 @@ import {
   sumarDias,
   turnosPorFecha,
 } from './calendario.js'
-import { bloquesDelDia, formatearHora, horasDelTurno, rangoHoras } from './horas.js'
+import { bloquesDelDia, formatearHora, rangoHoras, turnosPorHora } from './horas.js'
 
 // hoja que se imprime al exportar; en pantalla no se ve (ver .hoja-impresion en Schedule.css)
 // la pagina se imprime sin margen para que el navegador no agregue su encabezado y pie
@@ -20,8 +20,6 @@ const TITULOS = {
   'horario-mensual': 'Horario mensual',
   'asistencia-semanal': 'Asistencia semanal',
 }
-
-const porHoraDeInicio = (a, b) => a.hora_inicio.localeCompare(b.hora_inicio)
 
 export default function HojaImpresion({ tipo, semana, mes, datos }) {
   const periodo = tipo === 'horario-mensual' ? nombreDelMes(mes) : describirSemana(semana)
@@ -62,13 +60,7 @@ export default function HojaImpresion({ tipo, semana, mes, datos }) {
 
 // misma grilla que la tabla de la pantalla: una fila por bloque de una hora y una columna por dia
 function HorarioSemanal({ horarios }) {
-  const ocupacion = horarios.map((horario) => {
-    const porHora = {}
-    for (const turno of horario.turnos) {
-      for (const h of horasDelTurno(turno)) porHora[h] = [...(porHora[h] ?? []), turno]
-    }
-    return porHora
-  })
+  const ocupacion = horarios.map((horario) => turnosPorHora(horario.turnos))
 
   return (
     <table className="hoja-tabla hoja-tabla--semanal">
@@ -184,7 +176,8 @@ function AsistenciaSemanal({ usuarios, semana }) {
                 <small>{usuario.rut_usuario}</small>
               </th>
               {fechas.map((fecha) => {
-                const turnos = usuario.turnos.filter((turno) => turno.fecha.slice(0, 10) === fecha).sort(porHoraDeInicio)
+                // ya vienen ordenados por fecha y hora de llegada desde el backend
+                const turnos = usuario.turnos.filter((turno) => turno.fecha.slice(0, 10) === fecha)
                 if (turnos.length === 0) return <td key={fecha} className="is-sin-turno" />
                 return (
                   <td key={fecha}>

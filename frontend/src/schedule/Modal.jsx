@@ -1,7 +1,7 @@
 import { useEffect, useId } from 'react'
 
 // pop-up centrado sobre un fondo oscuro; se cierra con la x, con Escape o haciendo click fuera
-export default function Modal({ title, onClose,className = '', children }) {
+export default function Modal({ title, onClose, className = '', children }) {
   const titleId = useId()
 
   // Escape se escucha en todo el documento: si el foco se pierde (ej: un boton que se deshabilita) igual cierra

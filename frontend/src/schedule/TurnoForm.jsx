@@ -3,16 +3,7 @@ import HourPicker from './HourPicker.jsx'
 import UserSearch from './UserSearch.jsx'
 import WeekPicker from './WeekPicker.jsx'
 import { diaDeHoy, fechaDelDia, lunesDe, semanaActual } from './calendario.js'
-import {
-  HORA_MAX,
-  HORA_MIN,
-  HORA_PREDETERMINADA,
-  formatearHora,
-  leerHora,
-  rango,
-} from './horas.js'
-
-const horasDeLlegada = rango(HORA_MIN, HORA_MAX - 1)
+import { HORA_MAX, HORA_PREDETERMINADA, bloquesDelDia, formatearHora, leerHora, rango } from './horas.js'
 
 // formulario para añadir o editar un turno: persona, semana, dia, hora de llegada y hora de ida opcional
 // la semana parte en la actual (o en la del turno al editar) y no se puede ir a semanas anteriores
@@ -115,7 +106,7 @@ export default function TurnoForm({ dias, turno, personaFija, textoBoton, onSubm
         <HourPicker
           label="Hora de llegada"
           value={inicio}
-          options={horasDeLlegada}
+          options={bloquesDelDia}
           onChange={cambiarInicio}
         />
         <HourPicker
