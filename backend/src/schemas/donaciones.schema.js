@@ -121,15 +121,17 @@ export const filtrosDonacionSchema = z.object({
     { message: '"Desde" no puede ser posterior a "Hasta"', path: ['fecha_desde'] },
   );
 
-// PATCH /api/donaciones/:id (el tipo no se puede cambiar: si se equivocó, se borra y se registra de nuevo)
-const { tipo_donacion, ...camposEditables } = camposDonacion;
-export const updateDonacionSchema = z.object({
-  ...camposEditables,
-  fecha_donacion: z.coerce.date().refine((f) => f <= new Date(), 'La fecha no puede ser futura'),
-  donante_nombre: z.string().trim().min(1).max(100),
-  donante_correo: z.email('Correo inválido').max(100),
-  donante_telefono: z.string().trim().regex(/^\+?\d{8,14}$/, 'Teléfono inválido'),
-}).partial().strict()
+// PATCH /api/donaciones/:id
+export const updateDonacionSchema = z.object(camposDonacion)
+  .omit({ tipo_donacion: true, comprobante_url: true })
+  .extend({
+    fecha_donacion: z.coerce.date().refine((f) => f <= new Date(), 'La fecha no puede ser futura'),
+    donante_nombre: z.string().trim().min(1).max(100),
+    donante_correo: z.email('Correo inválido').max(100),
+    donante_telefono: z.string().trim().regex(/^\+?\d{8,14}$/, 'Teléfono inválido'),
+  })
+  .partial()
+  .strict()
   .refine((d) => Object.keys(d).length > 0, 'Debe enviar al menos un campo para modificar');
 
 // PATCH /api/donaciones/:id/agendar

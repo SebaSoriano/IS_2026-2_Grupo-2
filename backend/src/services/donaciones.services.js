@@ -182,7 +182,7 @@ export const getDonacionById = async (id) => {
   return donacion;
 };
 
-const CAMPOS_MONETARIOS = ['monto_donacion', 'metodo_pago', 'comprobante_url'];
+const CAMPOS_MONETARIOS = ['monto_donacion', 'metodo_pago'];
 
 // Se puede editar en cualquier estado (el voluntario puede haberse equivocado)
 export const updateDonacion = async (id, datos) => {
@@ -190,7 +190,7 @@ export const updateDonacion = async (id, datos) => {
 
   if (donacion.tipo_donacion === 'insumos') {
     if (CAMPOS_MONETARIOS.some((c) => datos[c] !== undefined)) {
-      throw new HttpError(400, 'Monto, método de pago y comprobante solo aplican a donaciones monetarias');
+      throw new HttpError(400, 'El monto y el método de pago solo aplican a donaciones monetarias');
     }
   } else if (datos.descripcion_insumos !== undefined) {
     throw new HttpError(400, 'La descripción de insumos solo aplica a donaciones de insumos');
