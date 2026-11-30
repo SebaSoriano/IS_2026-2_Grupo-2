@@ -19,7 +19,7 @@ const filtrosVacios = {
 export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
   const [filtros, setFiltros] = useState(filtrosVacios)
 
-    // Todos los animales (sin filtros), solo para sugerir nombres y especies mientras se escribe
+  // Todos los animales (sin filtros), solo para sugerir nombres y especies mientras se escribe
   const [todosLosAnimales, setTodosLosAnimales] = useState([])
   useEffect(() => {
     // "activo" evita guardar la lista si el componente ya se cerró antes de que llegue la respuesta
@@ -157,7 +157,7 @@ export default function AnimalFiltros({ onBuscar, vista, onCambiarVista }) {
         </button>
       </div>
 
-      {/* Botones para cambiar de vista (antes estaban en AnimalSection) */}
+      {/* Botones para cambiar de vista */}
       <div className="historial-filtros__vistas" role="group" aria-label="Tipo de vista">
         <button
           className="historial-filtros__vista"

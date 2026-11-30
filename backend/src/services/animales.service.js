@@ -14,11 +14,8 @@ function haceAnios(anios) {
 }
 
 // Lista de animales (con filtros opcionales)
-export async function getAllAnimales(filtros) {
-  // Si no llegaron filtros, usamos un objeto vacío
-  if (filtros === undefined) {
-    filtros = {};
-  }
+export async function getAllAnimales(filtros = {}) {
+  // Si no llegaron filtros, el default es un objeto vacío
   // "where" son las condiciones de búsqueda. Parte vacío = sin condiciones.
   const where = {};
 
@@ -66,7 +63,7 @@ export async function getAllAnimales(filtros) {
 
   // Aplicamos el filtro con la constante "where"
   const animales = await prisma.animales.findMany({
-    where: where,
+    where,
     orderBy: { id_animal: 'desc' },
     include: {
       // fotos para el carrusel, en el orden en que se subieron
@@ -79,8 +76,6 @@ export async function getAllAnimales(filtros) {
 
   return animales;
 }
-
-//------------------------------------------------------------
 
 // Buscar un animal por su id
 
@@ -106,8 +101,6 @@ export async function getAnimalById(id) {
   return animal;
 }
 
-//------------------------------------------------------------
-
 // Crear un animal
 
 export async function createAnimal(datos) {
@@ -118,19 +111,17 @@ export async function createAnimal(datos) {
   return animalNuevo;
 }
 
-//------------------------------------------------------------
-
-// 4. Modificar un animal
+// Modificar un animal
 
 export async function updateAnimal(id, datos) {
-  // 1) Se busca el estado ACTUAL del animal en la base de datos
+  // Se busca el estado ACTUAL del animal en la base de datos
   const animal = await prisma.animales.findUnique({
     where: { id_animal: id },
     select: { estado_animal: true },
   });
   if (animal === null) throw new HttpError(404, 'Animal no encontrado');
 
-  // 2) Reglas según el estado actual
+  // Reglas según el estado actual
   if (animal.estado_animal === 'adoptado') {
     // Un animal adoptado solo acepta UN cambio: volver a "disponible" (lo devolvieron al hogar)
     const campos = Object.keys(datos);
@@ -142,7 +133,7 @@ export async function updateAnimal(id, datos) {
     throw new HttpError(409, 'El estado de un animal en proceso de adopción se cambia desde la sección Adopción');
   }
 
-  // 3) Se guarda el cambio
+  // Se guarda el cambio
   return prisma.$transaction(async (tx) => {
     const animalModificado = await tx.animales.update({ where: { id_animal: id }, data: datos });
     if (datos.estado_animal === 'fallecido') {
@@ -154,7 +145,6 @@ export async function updateAnimal(id, datos) {
     return animalModificado;
   });
 }
-//------------------------------------------------------------
 
 // Borra del disco el archivo de una foto (si existe)
 async function borrarArchivoFoto(rutaFoto) {
@@ -266,6 +256,7 @@ export async function eliminarFotoAnimal(id, idFoto) {
   return buscarAnimalConFotos(id);
 }
 
+// Animales disponibles para la página pública
 export async function getAnimalesPublicos() {
   const animales = await prisma.animales.findMany({
     // Solo los animales disponibles

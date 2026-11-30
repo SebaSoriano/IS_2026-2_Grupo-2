@@ -119,14 +119,6 @@
   }
 }
 
-.adoption-form__animal {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  color: #10494b;
-  background: #dcf8f5;
-}
-
 .adoption-form__group {
   display: grid;
   gap: 14px;
