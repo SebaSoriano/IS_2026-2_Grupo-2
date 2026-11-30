@@ -164,7 +164,7 @@ export default function AdoptionRequestPage() {
               <h1>Quiero adoptar a {animal.nombre_animal}</h1>
               <p>
                 {animal.especie_animal}
-                {` · ${SEXOS_ANIMAL[animal.sexo_animal]}`}`.
+                {` · ${SEXOS_ANIMAL[animal.sexo_animal]}`}
                 {' · '}{textoEdad(animal.fecha_nacimiento_animal)}
               </p>
             </div>
