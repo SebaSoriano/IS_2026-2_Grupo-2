@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import { crearTurnoController } from '../controllers/turno.controller.js';
-import { actualizarTurnoController } from '../controllers/turno.controller.js';
-import { eliminarTurnoController } from '../controllers/turno.controller.js';
-import { marcarAsistenciaTurnoController } from '../controllers/turno.controller.js';
-import { obtenerTurnoParaLlegadaController, registrarLlegadaController } from '../controllers/turno.controller.js';
+import {
+  crearTurnoController,
+  actualizarTurnoController,
+  eliminarTurnoController,
+  marcarAsistenciaTurnoController,
+  obtenerTurnoParaLlegadaController,
+  registrarLlegadaController,
+} from '../controllers/turno.controller.js';
 
 import { validate } from '../middlewares/validate.middleware.js';
 import { requireRol } from '../middlewares/auth.middleware.js';

@@ -1,6 +1,6 @@
-// helpers para la tabla de asistencia: el mes se maneja como texto "AAAA-MM" y cada dia como "AAAA-MM-DD"
+// helpers de fechas del horario y la asistencia: el mes se maneja como texto "AAAA-MM" y cada dia como "AAAA-MM-DD"
 
-export const NOMBRES_MESES = [
+const NOMBRES_MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]

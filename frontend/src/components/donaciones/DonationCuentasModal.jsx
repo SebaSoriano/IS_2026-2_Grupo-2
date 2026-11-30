@@ -45,9 +45,7 @@ const valoresDeCuenta = (cuenta) => ({
   rut_usuario: cuenta.rut_usuario,
 })
 
-// Pop-up de cuentas bancarias.
-// La admin ve todas, y puede añadir, modificar y eliminar.
-// Los demás roles ven solo la cuenta a su nombre y pueden modificarla (el backend ya filtra la lista).
+// Pop-up de cuentas bancarias
 export default function DonationCuentasModal({ usuario, onClose }) {
   const esAdmin = usuario.rol === ROLES.ADMIN
   const [cuentas, setCuentas] = useState([])

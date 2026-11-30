@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { formatearFecha } from '../../utils/fechas.js'
 import { cantidadConUnidad, nombreInsumo } from '../../utils/insumos.js'
 import TextoExpandible from './TextoExpandible.jsx'
-// formatearFecha muestra las fechas en formato chileno DD-MM-AAAA (ver utils/fechas.js)
 
 // Texto de la columna Insumos: cada insumo usado con su cantidad, separados por coma.
 // Los de tipo "estado" no tienen cantidad, así que dicen "usado" o, si con este registro

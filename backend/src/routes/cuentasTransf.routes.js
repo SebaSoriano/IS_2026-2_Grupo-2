@@ -16,7 +16,6 @@ router.get('/publicas', c.getCuentasPublicas); // público: lo usa el formulario
 router.use(requireAuth);
 router.get('/', c.getCuentas);                 // interno
 router.post('/', requireRol(ROLES.ADMIN), validate(createCuentaSchema), c.createCuenta);
-router.patch('/:id', requireRol(...Object.values(ROLES)), validate(idParamSchema, 'params'), validarCambiosCuenta, c.updateCuenta);
 router.delete('/:id', requireRol(ROLES.ADMIN), validate(idParamSchema, 'params'), c.deleteCuenta);
 
 export default router;

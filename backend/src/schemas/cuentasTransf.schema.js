@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { rut } from './donaciones.schema.js';
+import { rut } from './usuario.schema.js';
 
 export const TIPOS_CUENTA = ['corriente', 'vista', 'ahorro', 'rut'];
 

@@ -29,7 +29,7 @@ export default function EntrevistaForm({ postulacion, onClose, onSaved }) {
     setError('')
     setEnviando(true)
     try {
-      const respuesta = await agendarEntrevista(postulacion.id_postulacion, fecha)
+      const respuesta = await agendarEntrevista(postulacion.id_postulacion, new Date(fecha).toISOString())
       // Se le avisa a PostulacionSection si el correo salió o no
       onSaved(respuesta.correo_enviado)
     } catch (errorGuardar) {

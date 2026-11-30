@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAsistencias, marcarAsistenciaTurno } from '../services/api.js'
 import Modal from './Modal.jsx'
+import { describirHoras } from './horas.js'
 import { usePermisos } from '../sesion/sesion.js'
 import {
   DIAS_CORTOS,
@@ -11,10 +12,6 @@ import {
   nombreDelMes,
   semanasDelMes,
 } from './calendario.js'
-
-// "08:00" a "10:00", o solo la llegada si no tiene hora de ida
-const describirHoras = (turno) =>
-  turno.hora_fin ? `${turno.hora_inicio} a ${turno.hora_fin}` : `${turno.hora_inicio} (sin hora de ida)`
 
 // igual que ANTICIPACION_MINUTOS del backend: un turno de hoy se puede corregir desde 10 min antes de su inicio
 const ANTICIPACION_MINUTOS = 10

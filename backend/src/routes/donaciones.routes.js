@@ -17,15 +17,10 @@ import { ROLES } from '../config/roles.js';
 const router = Router();
 const id = validate(idParamSchema, 'params');
 
-// pública: la usa el formulario de donaciones de la página pública, sin iniciar sesión.
-// Va ANTES del router.use(requireAuth), por eso no pide sesión
+// formulario de donacion web (no pide autenticacion)
 router.post('/web', recibirComprobante, validate(createDonacionWebSchema), c.createDonacionWeb);
 
-// desde aquí hacia abajo, todas las rutas de donaciones piden sesión.
-// Registrar una donación presencial (POST) lo puede hacer cualquier rol, también el Voluntario;
-// las que modifican o eliminan (PATCH, DELETE) piden además ser Admin o Veterinaria.
-// Express revisa las rutas en orden: un router.use sin ruta se aplica
-// a todas las que se registran después de él
+// pide autenticacion para las demas rutas
 router.use(requireAuth);
 
 router.get('/', validate(filtrosDonacionSchema, 'query'), c.getDonaciones);

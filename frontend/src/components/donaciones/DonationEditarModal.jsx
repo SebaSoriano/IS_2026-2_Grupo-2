@@ -8,7 +8,6 @@ import { nombreDonante } from './DonationFormato.js'
 // Campos que tienen su propio aviso de error; cualquier otro error va en un aviso general
 const CAMPOS_CON_AVISO = [
   'monto_donacion',
-  'metodo_pago',
   'descripcion_insumos',
   'donante_nombre',
   'donante_correo',
@@ -21,13 +20,10 @@ const CAMPOS_DONANTE = ['donante_nombre', 'donante_correo', 'donante_telefono']
 // si se registró del tipo equivocado, se elimina y se registra de nuevo
 export default function DonationEditarModal({ donacion, onClose, onListo }) {
   const esMonetaria = donacion.tipo_donacion === 'monetaria'
-  // por la web solo se aceptan transferencias, así que ahí el método no se toca
-  const puedeCambiarMetodo = esMonetaria && donacion.origen === 'presencial'
 
   // lo que tiene guardado hoy; sirve de punto de partida y para saber qué cambió
   const inicial = {
     monto_donacion: String(donacion.monto_donacion ?? ''),
-    metodo_pago: donacion.metodo_pago ?? '',
     descripcion_insumos: donacion.descripcion_insumos ?? '',
     donante_nombre: donacion.donante_nombre ?? '',
     donante_correo: donacion.donante_correo ?? '',
@@ -60,7 +56,6 @@ export default function DonationEditarModal({ donacion, onClose, onListo }) {
     const cambios = {}
     if (esMonetaria) {
       if (valores.monto_donacion !== inicial.monto_donacion) cambios.monto_donacion = Number(valores.monto_donacion)
-      if (puedeCambiarMetodo && valores.metodo_pago !== inicial.metodo_pago) cambios.metodo_pago = valores.metodo_pago
     } else if (valores.descripcion_insumos !== inicial.descripcion_insumos) {
       cambios.descripcion_insumos = valores.descripcion_insumos
     }
@@ -114,14 +109,6 @@ export default function DonationEditarModal({ donacion, onClose, onListo }) {
               />
             </Campo>
 
-            {puedeCambiarMetodo && (
-              <Campo etiqueta="Método de pago" error={errores.metodo_pago}>
-                <select name="metodo_pago" value={valores.metodo_pago} onChange={cambiar}>
-                  <option value="efectivo">Efectivo</option>
-                  <option value="transferencia">Transferencia</option>
-                </select>
-              </Campo>
-            )}
           </>
         ) : (
           <Campo etiqueta="Descripción de lo donado" error={errores.descripcion_insumos}>

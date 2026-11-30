@@ -26,8 +26,6 @@ export function useSugerenciasHistorial() {
   }, [])
 
   return {
-    // animales completos (con id, especie, etc.), para quien necesite más datos
-    animales,
     // valor = id del animal, texto = nombre (lo que se busca), detalle = especie (gris a la derecha)
         opcionesAnimales: animales.map((animal) => ({
       valor: animal.id_animal,

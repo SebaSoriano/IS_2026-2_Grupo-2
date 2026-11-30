@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import { obtenerHorariosController } from '../controllers/horario.controller.js';
-import { listarUsuariosController } from '../controllers/horario.controller.js';
+import { obtenerHorariosController, listarUsuariosController } from '../controllers/horario.controller.js';
 
 import { validate } from '../middlewares/validate.middleware.js';
 import { semanaQuerySchema } from '../schemas/turnos.schema.js';

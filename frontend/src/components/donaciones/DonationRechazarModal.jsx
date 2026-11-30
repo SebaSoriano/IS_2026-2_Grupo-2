@@ -21,14 +21,15 @@ export default function DonationRechazarModal({ donacion, onClose, onListo }) {
       setEnviando(false)
     }
   }
-
+  const esInsumos = donacion.tipo_donacion === 'insumos'
   return (
     <Modal title={`Rechazar donación de ${nombreDonante(donacion)}`} onClose={onClose}>
       <div className="donation-form">
         <p className="donation-form__nota">
-          ¿Rechazar la transferencia de {formatoPesos.format(donacion.monto_donacion)}? Hazlo si el
-          comprobante no corresponde o el dinero no llegó. La donación quedará como "rechazada" y no
-          se podrá volver a confirmar.
+          {esInsumos
+            ? `¿Rechazar la donación de insumos (${donacion.descripcion_insumos})? Hazlo si el donante no los entregó o ya no los va a traer.`
+            : `¿Rechazar la transferencia de ${formatoPesos.format(donacion.monto_donacion)}? Hazlo si el comprobante no corresponde o el dinero no llegó.`}
+          {' '}La donación quedará como "rechazada" y no se podrá volver a confirmar.
         </p>
 
         {error && <p className="donation-form__error" role="alert">{error}</p>}

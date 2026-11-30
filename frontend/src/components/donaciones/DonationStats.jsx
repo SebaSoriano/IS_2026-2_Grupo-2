@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getEstadisticasDonaciones } from '../../services/api.js'
 import './DonationStats.css'
-
-const formatoPesos = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' })
+import { formatoPesos } from './DonationFormato.js'
 
 // Un ranking en barras horizontales. Cada barra mide su valor respecto al mayor de la lista
 function Ranking({ titulo, nota, filas, valorDe, formato, vacio }) {

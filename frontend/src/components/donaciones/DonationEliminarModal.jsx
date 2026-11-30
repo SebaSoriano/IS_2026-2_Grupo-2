@@ -11,7 +11,7 @@ export default function DonationEliminarModal({ donaciones, onClose, onListo }) 
   const [huboBorradas, setHuboBorradas] = useState(false)
 
   const total = donaciones.length
-  const conComprobante = donaciones.filter((d) => d.comprobante_url).length
+  const conComprobante = donaciones.filter((d) => d.comprobante_url || d.comprobante_confirmacion_url).length
   const insumosEnInventario = donaciones.reduce((suma, d) => suma + (d.insumos?.length ?? 0), 0)
 
   const eliminar = async () => {
@@ -57,7 +57,7 @@ export default function DonationEliminarModal({ donaciones, onClose, onListo }) 
 
         {conComprobante > 0 && (
           <p className="donation-form__nota">
-            {conComprobante === 1 ? 'También se borra la imagen del comprobante.' : `También se borran las ${conComprobante} imágenes de comprobante.`}
+            {conComprobante === 1 ? 'También se borran las imágenes adjuntas de esa donación.' : `También se borran las imágenes adjuntas de ${conComprobante} donaciones.`}
           </p>
         )}
 
