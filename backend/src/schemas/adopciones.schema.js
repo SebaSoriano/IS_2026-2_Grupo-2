@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MAX_ID } from './idParam.schema.js';
 
-// Recibe fecha y hora, ej: "2026-11-20T15:30" (lo que entrega un <input type="datetime-local">)
+// Recibe fecha y hora, ej: "2026-11-20T15:30" (VisitaForm junta la fecha y la hora así) y la entrega convertida a Date. Debe ser en el futuro.
 // y la entrega convertida a Date. Debe ser en el futuro.
 const fechaHoraFutura = z.string()
     .refine((valor) => !Number.isNaN(Date.parse(valor)), { message: 'Debe ser una fecha y hora válidas', abort: true })
@@ -9,7 +9,7 @@ const fechaHoraFutura = z.string()
     .transform((valor) => new Date(valor));
 
 // Datos de una persona adoptante (las columnas de la tabla "adoptante")
-export const adoptanteSchema = z.object({
+const adoptanteSchema = z.object({
     nombre_adoptante: z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres'),
     direccion: z.string().trim().min(5, 'Debe tener al menos 5 caracteres').max(200, 'Debe tener como máximo 200 caracteres'),
     telefono: z.string().trim().regex(/^\+?\d{8,15}$/, 'Debe tener entre 8 y 15 dígitos (puede empezar con +)'),

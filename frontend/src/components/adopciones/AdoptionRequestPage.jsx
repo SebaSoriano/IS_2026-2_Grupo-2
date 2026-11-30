@@ -17,7 +17,6 @@ const formularioVacio = {
   observaciones_adoptante: '',
 }
 
-
 // Página pública /adoptar?animal=5
 // La abre el botón "Quiero adoptar" de la página principal. Muestra el animal elegido
 // y un formulario con los datos del adoptante. No pide iniciar sesión.
@@ -165,7 +164,7 @@ export default function AdoptionRequestPage() {
               <h1>Quiero adoptar a {animal.nombre_animal}</h1>
               <p>
                 {animal.especie_animal}
-                {animal.sexo_animal && ` · ${SEXOS_ANIMAL[animal.sexo_animal]}`}
+                {` · ${SEXOS_ANIMAL[animal.sexo_animal]}`}`.
                 {' · '}{textoEdad(animal.fecha_nacimiento_animal)}
               </p>
             </div>

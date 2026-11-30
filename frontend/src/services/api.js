@@ -489,7 +489,7 @@ export async function getSolicitudesAdopcion() {
   return solicitudes
 }
 
-// Intranet: ingresa a mano un adoptante con el animal asignado (queda "en proceso")
+// Intranet: añade a mano un adoptante; si trae id_animal, también crea la solicitud "en proceso"
 export function registrarSolicitudManual(datos) {
   return postJson('/adopciones/solicitudes/manual', datos)
 }
