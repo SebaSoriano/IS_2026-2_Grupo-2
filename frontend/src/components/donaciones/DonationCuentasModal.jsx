@@ -5,19 +5,23 @@ import { actualizarCuenta, crearCuenta, eliminarCuenta, getCuentas, getUsuarios 
 import { Campo } from './DonationFormPartes.jsx'
 import { erroresPorCampo, sinVacios } from './DonationFormValidacion.js'
 import './DonationForm.css'
+import { BANCOS_CHILE } from '../../data/bancos.js'
+import Autocompletar from '../Autocompletar.jsx'
 
 const Formulario = 'form'
 const Entrada = 'input'
 const Selector = 'select'
 const Opcion = 'option'
 
-// los mismos valores que el enum TipoCuenta del backend
 const TIPOS_CUENTA = [
   { valor: 'corriente', etiqueta: 'Cuenta corriente' },
   { valor: 'vista', etiqueta: 'Cuenta vista' },
   { valor: 'ahorro', etiqueta: 'Cuenta de ahorro' },
   { valor: 'rut', etiqueta: 'CuentaRUT' },
 ]
+
+const OPCIONES_BANCO = BANCOS_CHILE.map((banco) => ({ valor: banco, texto: banco }))
+
 const etiquetaTipo = (valor) => TIPOS_CUENTA.find((t) => t.valor === valor)?.etiqueta ?? valor
 
 const CUENTA_VACIA = {
@@ -315,8 +319,17 @@ function FormularioCuenta({ usuario, esAdmin, cuenta, onCancelar, onListo }) {
       )}
 
       <Campo etiqueta="Banco" error={errores.banco}>
-        <Entrada name="banco" value={valores.banco} onChange={cambiar} maxLength={100} required
-          aria-invalid={Boolean(errores.banco)} />
+        <Autocompletar
+          name="banco"
+          opciones={OPCIONES_BANCO}
+          texto={valores.banco}
+          onCambiarTexto={(texto) => setValores((actuales) => ({ ...actuales, banco: texto }))}
+          onElegir={(opcion) => setValores((actuales) => ({ ...actuales, banco: opcion.texto }))}
+          placeholder="Ej: Banco de Chile"
+          maxLength={100}
+          required
+          maximo={12}
+        />
       </Campo>
 
       <Campo etiqueta="Tipo de cuenta" error={errores.tipo_cuenta}>
