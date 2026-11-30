@@ -7,17 +7,9 @@ import { ESTADOS_ABIERTOS, formatearFecha, formatearFechaHora } from './Postulac
 import '../donaciones/DonationSection.css'
 import './PostulacionSection.css'
 
-// Las 2 vistas, con los mismos botones que Monetarias / Insumos en Donaciones
-const VISTAS = [
-  { clave: 'revision', etiqueta: 'En revisión' },
-  { clave: 'historial', etiqueta: 'Historial' },
-]
-
-// Pestaña Postulaciones de la intranet. Solo la ve el Admin (ver soloAdmin en sections.js);
-// el backend también responde 403 a cualquier otro rol.
+// La vista de postulaciones dentro de la seccion de voluntarios solamente la ve Admin
 // En la tabla va solo lo principal; al hacer click en una fila se abre el detalle con las acciones.
-export default function PostulacionSection() {
-  const [vista, setVista] = useState('revision')
+export default function PostulacionSection({ vista = 'revision' }) {
   const [postulaciones, setPostulaciones] = useState([])
   const [estado, setEstado] = useState('cargando')
   const [errorCarga, setErrorCarga] = useState('')
@@ -53,11 +45,6 @@ export default function PostulacionSection() {
     } catch {
       setMensaje({ tipo: 'error', texto: 'El cambio se guardó, pero no se pudo actualizar la tabla. Recarga la página.' })
     }
-  }
-
-  function cambiarVista(nuevaVista) {
-    setVista(nuevaVista)
-    setMensaje(null)
   }
 
   // EntrevistaForm avisa si el correo al postulante salió (true) o falló (false)
@@ -120,21 +107,6 @@ export default function PostulacionSection() {
   return (
     <div className="donation-contenido">
       <div className="inventory-table-container" aria-busy={estado === 'cargando' || trabajando}>
-        <div className="donation-barra">
-          <div className="donation-vistas" role="group" aria-label="Vista de postulaciones">
-            {VISTAS.map(({ clave, etiqueta }) => (
-              <button
-                key={clave}
-                type="button"
-                className="donation-vista"
-                aria-pressed={vista === clave}
-                onClick={() => cambiarVista(clave)}
-              >
-                {etiqueta}
-              </button>
-            ))}
-          </div>
-        </div>
 
         {mensaje && (
           <p className={`postulacion-mensaje postulacion-mensaje--${mensaje.tipo}`} role="status">

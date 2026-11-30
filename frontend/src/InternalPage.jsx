@@ -190,9 +190,6 @@ export default function InternalPage({ usuario }) {
           {section.id === 'donaciones' && activeSection === 'donaciones' && (
             <DonationSection />
           )}
-          {section.id=== 'postulaciones'&&activeSection=== 'postulaciones' &&(
-            <PostulacionSection/>
-          )}
         </section>
       ))}
     </main>

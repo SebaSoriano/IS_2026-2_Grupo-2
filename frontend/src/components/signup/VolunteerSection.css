@@ -1,3 +1,16 @@
+.volunteer-contenido {
+  min-width: 0;
+}
+
+.volunteer-filtros {
+  margin-bottom: 16px;
+}
+
+.volunteer-filtros .volunteer-filtros__vistas {
+  align-self: center;
+  margin-bottom: 0;
+}
+
 .volunteer-table-container {
   min-width: 0;
 }
