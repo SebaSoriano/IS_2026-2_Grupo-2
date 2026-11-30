@@ -4,17 +4,22 @@ import { FECHA_MINIMA, hoy, formatoPeriodo, inicioPeriodo, finPeriodo } from '..
 
 const MAX_ID = 2147483647;
 
+const TIENE_LETRA = /\p{L}/u;
+const MENSAJE_LETRA = 'Debe tener al menos una letra';
+
 // reglas para las columnas de la tabla "historial_medico" que se pueden escribir.
 // los largos máximos son los mismos que define schema.prisma (VarChar(100), VarChar(500)),
 // el id_historial no aparece porque lo genera la base de datos (autoincrement).
 const historialSchema = z.object({
   id_animal:         z.number().int('Debe ser un número entero').positive('Debe ser un número entero positivo').max(MAX_ID, 'El ID no es válido'),
-  tratamiento:       z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(500, 'Debe tener como máximo 500 caracteres'),
+  tratamiento:       z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(500, 'Debe tener como máximo 500 caracteres').regex(TIENE_LETRA, MENSAJE_LETRA),
   // se revisa el formato AAAA-MM-DD, que el día exista y lo entrega convertido a Date.
   fecha_tratamiento: fecha.refine((valor) => valor <= hoy(), 'La fecha no puede ser futura').refine((valor) => valor >= FECHA_MINIMA, 'La fecha no puede ser anterior a 1990'),
-  veterinario:       z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres'),
+  veterinario:       z.string().trim().min(2, 'Debe tener al menos 2 caracteres').max(100, 'Debe tener como máximo 100 caracteres').regex(TIENE_LETRA, MENSAJE_LETRA),
   // null permite borrar las observaciones al editar
-  observaciones:     z.string().trim().max(500, 'Debe tener como máximo 500 caracteres').nullable().optional(),
+    observaciones:     z.string().trim().max(500, 'Debe tener como máximo 500 caracteres')
+    .refine((valor) => valor === '' || TIENE_LETRA.test(valor), MENSAJE_LETRA)
+    .nullable().optional(),
 });
 
 // La cantidad va en la unidad de medida del insumo (unidades, kg o g).
