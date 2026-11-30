@@ -15,7 +15,7 @@ function fechaYHora(valor) {
 }
 
 // nombre que se ve en la columna Tipo para cada valor del enum TipoMovimiento de la base de datos
-const nombreTipo = { salida: 'Salida', devolucion: 'Devolución' }
+const nombreTipo = { salida: 'Salida', devolucion: 'Devolución', baja: 'Baja' }
 const REGISTROS_POR_PAGINA = 15
 
 // Tabla de movimientos del inventario. Los movimientos se crean desde los registros
@@ -81,15 +81,15 @@ export default function InventoryMovimientos() {
                 <tr key={movimiento.id_movimiento}>
                   <td>{fechaYHora(movimiento.fecha)}</td>
                   <td>
-                    {/* la clase cambia el color: rojo para las salidas y verde para las devoluciones */}
+                    {/* la clase cambia el color: rojo para las salidas y las bajas, verde para las devoluciones */}
                     <span className={`inventory-movimiento inventory-movimiento--${movimiento.tipo}`}>
                       {nombreTipo[movimiento.tipo]}
                     </span>
                   </td>
                   <td>{nombreInsumo(movimiento.insumo)}</td>
                   <td className="inventory-movimiento__cantidad">
-                    {/* la salida se muestra con "-" y la devolución con "+", como en una cuenta */}
-                    {movimiento.tipo === 'salida' ? '-' : '+'}
+                    {/* la salida y la baja se muestran con "-" y la devolución con "+", como en una cuenta */}
+                    {movimiento.tipo === 'devolucion' ? '+' : '-'}
                     {cantidadConUnidad(movimiento.cantidad, movimiento.insumo.unidad_medida)}
                   </td>
                   <td>{movimiento.descripcion}</td>

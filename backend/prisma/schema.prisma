@@ -55,6 +55,10 @@ model Insumo {
   // cerrado -> abierto (primer uso en un procedimiento) -> se termina (botón "Se terminó")
   estado_envase     EstadoEnvase?
   fecha_apertura    DateTime? //cuándo se abrió el envase que está en uso
+  // baja lógica: un insumo con historial médico o consumos no se puede borrar sin perder el historial,
+  // así que se "da de baja" (queda con cantidad 0, fuera de la tabla de inventario) y se conserva en la base.
+  // null = activo
+  dado_de_baja_en   DateTime?
   rut_usuario       String
   usuario           Usuario                 @relation(fields: [rut_usuario], references: [rut_usuario])
   id_donacion       Int?
@@ -179,9 +183,11 @@ enum EstadoEnvase {
 
 // salida: el insumo salio del inventario (se uso en un tratamiento)
 // devolucion: el insumo volvio al inventario (se corrigio o se elimino el registro medico)
+// baja: el insumo se dio de baja del inventario (vencido o retirado); se anota la cantidad que quedaba
 enum TipoMovimiento {
   salida
   devolucion
+  baja
 }
 
 // Registro de movimientos del inventario
@@ -193,7 +199,7 @@ model movimiento_insumo {
   descripcion   String         @db.VarChar(255)
 
   id_insumo         Int
-  insumo            Insumo            @relation(fields: [id_insumo], references: [id], onDelete: Cascade)
+  insumo            Insumo            @relation(fields: [id_insumo], references: [id], onDelete: Restrict)
   rut_usuario       String
   usuario           Usuario           @relation(fields: [rut_usuario], references: [rut_usuario])
   id_historial      Int?

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { textoEstadoEnvase } from '../../utils/insumos.js'
+import { ESTADOS_INSUMO, estadoInsumo, textoEstadoEnvase } from '../../utils/insumos.js'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -8,22 +8,6 @@ function formatDate(value) {
   return Number.isNaN(date.getTime())
     ? 'Fecha no válida'
     : new Intl.DateTimeFormat('es-CL', { timeZone: 'UTC' }).format(date)
-}
-
-function isExpired(insumo) {
-  if (!insumo.fecha_vencimiento) return false
-
-  const expirationDate = new Date(insumo.fecha_vencimiento)
-  if (Number.isNaN(expirationDate.getTime())) return false
-
-  const today = new Date()
-  const todayDateString = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, '0'),
-    String(today.getDate()).padStart(2, '0'),
-  ].join('-')
-
-  return expirationDate.toISOString().slice(0, 10) <= todayDateString
 }
 
 function getInsumoSortValue(insumo, key) {
@@ -86,10 +70,13 @@ export default function InventoryItemsTable({
 }) {
   const [sort, setSort] = useState({ key: 'id', direction: 'ascending' })
   const [search, setSearch] = useState('')
+  // '' = todos los estados; si no, la clave de un estado (vigente, por_vencer, vencido, agotado)
+  const [estadoFiltro, setEstadoFiltro] = useState('')
   const [pagina, setPagina] = useState(1)
   const normalizedQuery = normalizeSearchValue(search.trim())
 
   const filteredInsumos = insumos.filter((insumo) => {
+    if (estadoFiltro && estadoInsumo(insumo).clave !== estadoFiltro) return false
     if (!normalizedQuery) return true
 
     const searchableValues = [
@@ -164,6 +151,21 @@ export default function InventoryItemsTable({
           placeholder="Buscar por nombre, descripción, fecha..."
         />
       </label>
+      <label className="inventory-search">
+        <span>Estado</span>
+        <select
+          value={estadoFiltro}
+          onChange={(event) => {
+            setEstadoFiltro(event.target.value)
+            setPagina(1)
+          }}
+        >
+          <option value="">Todos</option>
+          {ESTADOS_INSUMO.map(({ clave, texto }) => (
+            <option value={clave} key={clave}>{texto}</option>
+          ))}
+        </select>
+      </label>
       <div className="inventory-table-scroll">
         <table className="inventory-table">
           <caption>Insumos registrados en el inventario</caption>
@@ -214,73 +216,82 @@ export default function InventoryItemsTable({
                 onSort={sortBy}
                 sortKey="usuario"
               />
+              <th scope="col">Estado</th>
               <th scope="col">Envase</th>
             </tr>
           </thead>
           <tbody>
             {insumos.length === 0 ? (
               <tr>
-                <td className="inventory-empty" colSpan="9">
+                <td className="inventory-empty" colSpan="10">
                   No hay insumos registrados.
                 </td>
               </tr>
             ) : sortedInsumos.length === 0 ? (
               <tr>
-                <td className="inventory-empty" colSpan="9">
-                  No se encontraron insumos para “{search}”.
+                <td className="inventory-empty" colSpan="10">
+                  No se encontraron insumos con los filtros indicados.
                 </td>
               </tr>
             ) : (
-              insumosPagina.map((insumo) => (
-                <tr
-                  className={isExpired(insumo) ? 'inventory-row--expired' : ''}
-                  key={insumo.id}
-                >
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(insumo.id)}
-                      onChange={() => onToggleSelection(insumo.id)}
-                      aria-label={`Seleccionar insumo ${insumo.id}`}
-                    />
-                  </td>
-                  <td>{insumo.tipo_insumo}</td>
-                  <td>{insumo.marca || '—'}</td>
-                  <td>{insumo.descripcion || '—'}</td>
-                  <td>
-                    {insumo.cantidad} {insumo.unidad_medida === 'kg'
-                      ? 'kg'
-                      : insumo.unidad_medida === 'g'
-                        ? 'g'
-                        : 'unidades'}
-                  </td>
-                  <td>{formatDate(insumo.fecha_ingreso)}</td>
-                  <td>{formatDate(insumo.fecha_vencimiento)}</td>
-                  <td>{insumo.usuario?.nombre_usuario || '—'}</td>
-                  <td>
-                    {/* solo los insumos de tipo "estado" tienen envase; los contables muestran una raya */}
-                    {insumo.tipo_control === 'estado' ? (
-                      <div className="inventory-envase">
-                        <span className={`inventory-envase__estado inventory-envase__estado--${insumo.estado_envase}`}>
-                          {textoEstadoEnvase(insumo)}
-                        </span>
-                        {puedeEditar && insumo.estado_envase !== 'terminado' && insumo.cantidad > 0 && (
-                          <button
-                            className="inventory-envase__terminar"
-                            type="button"
-                            onClick={() => onMarcarTerminado(insumo)}
-                            disabled={terminandoId === insumo.id}
-                          >
-                            {terminandoId === insumo.id ? 'Guardando...' : 'Se terminó'}
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))
+              insumosPagina.map((insumo) => {
+                const estado = estadoInsumo(insumo)
+                return (
+                  <tr
+                    className={estado.clave === 'vencido' ? 'inventory-row--expired' : ''}
+                    key={insumo.id}
+                  >
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(insumo.id)}
+                        onChange={() => onToggleSelection(insumo.id)}
+                        aria-label={`Seleccionar insumo ${insumo.id}`}
+                      />
+                    </td>
+                    <td>{insumo.tipo_insumo}</td>
+                    <td>{insumo.marca || '—'}</td>
+                    <td>{insumo.descripcion || '—'}</td>
+                    <td>
+                      {insumo.cantidad} {insumo.unidad_medida === 'kg'
+                        ? 'kg'
+                        : insumo.unidad_medida === 'g'
+                          ? 'g'
+                          : 'unidades'}
+                    </td>
+                    <td>{formatDate(insumo.fecha_ingreso)}</td>
+                    <td>{formatDate(insumo.fecha_vencimiento)}</td>
+                    <td>{insumo.usuario?.nombre_usuario || '—'}</td>
+                    <td>
+                      <span className={`inventory-estado inventory-estado--${estado.clave}`}>
+                        {estado.texto}
+                      </span>
+                    </td>
+                    <td>
+                      {/* solo los insumos de tipo "estado" tienen envase; los contables muestran una raya */}
+                      {insumo.tipo_control === 'estado' ? (
+                        <div className="inventory-envase">
+                          <span className={`inventory-envase__estado inventory-envase__estado--${insumo.estado_envase}`}>
+                            {textoEstadoEnvase(insumo)}
+                          </span>
+                          {puedeEditar && insumo.estado_envase !== 'terminado' && insumo.cantidad > 0 && (
+                            <button
+                              className="inventory-envase__terminar"
+                              type="button"
+                              onClick={() => onMarcarTerminado(insumo)}
+                              disabled={terminandoId === insumo.id}
+                            >
+                              {terminandoId === insumo.id ? 'Guardando...' : 'Se terminó'}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>
