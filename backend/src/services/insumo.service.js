@@ -3,7 +3,7 @@
 //este import hace que se ocupe una sola instancia
 import prisma from '../config/prisma.js';
 import { HttpError } from '../middlewares/error.middleware.js';
-import { estaVencido } from '../utils/fechas.js';
+import { estaVencido, hoy } from '../utils/fechas.js';
 
 // estandarizacion de lo que se mostrar publicamente del usuario, esto para evitar volver a escribir las mismas lineas de codigo
 // nunca incluir la contrasena
@@ -33,6 +33,71 @@ export async function getAllInsumos() {
       usuario: usuarioPublico,
     },
   });
+}
+
+const DIAS_POR_VENCER = 7;
+
+function estadoInventario(insumo, hoyIso, limiteIso) {
+  if (insumo.cantidad === 0 || (insumo.tipo_control === 'estado' && insumo.estado_envase === 'terminado')) {
+    return { clave: 'agotado', texto: 'Agotado' };
+  }
+  if (estaVencido(insumo.fecha_vencimiento)) {
+    return { clave: 'vencido', texto: 'Vencido' };
+  }
+  if (insumo.fecha_vencimiento) {
+    const vencimientoIso = insumo.fecha_vencimiento.toISOString().slice(0, 10);
+    if (vencimientoIso > hoyIso && vencimientoIso <= limiteIso) {
+      return { clave: 'por_vencer', texto: 'Por vencer' };
+    }
+  }
+  return { clave: 'vigente', texto: 'Vigente' };
+}
+
+function valorOrdenInsumo(insumo, orden) {
+  if (orden === 'usuario') return insumo.usuario?.nombre_usuario ?? null;
+  const valor = insumo[orden];
+  if (orden === 'fecha_ingreso' || orden === 'fecha_vencimiento') {
+    return valor ? valor.getTime() : null;
+  }
+  return valor ?? null;
+}
+
+export async function getInsumosParaPdf({ tipo_insumo, estado, orden, direccion }) {
+  const insumos = await getAllInsumos();
+  const hoyIso = hoy().toISOString().slice(0, 10);
+  const limite = new Date(hoy());
+  limite.setUTCDate(limite.getUTCDate() + DIAS_POR_VENCER);
+  const limiteIso = limite.toISOString().slice(0, 10);
+
+  const filtrados = insumos
+    .map((insumo) => ({
+      ...insumo,
+      estadoInventario: estadoInventario(insumo, hoyIso, limiteIso),
+    }))
+    .filter((insumo) => (
+      (!tipo_insumo || insumo.tipo_insumo === tipo_insumo)
+      && (!estado || insumo.estadoInventario.clave === estado)
+    ))
+    .sort((primero, segundo) => {
+      const valorPrimero = valorOrdenInsumo(primero, orden);
+      const valorSegundo = valorOrdenInsumo(segundo, orden);
+
+      if (valorPrimero == null || valorSegundo == null) {
+        if (valorPrimero == null && valorSegundo == null) return 0;
+        return valorPrimero == null ? 1 : -1;
+      }
+
+      const resultado = typeof valorPrimero === 'number' && typeof valorSegundo === 'number'
+        ? valorPrimero - valorSegundo
+        : String(valorPrimero).localeCompare(String(valorSegundo), 'es', {
+          numeric: true,
+          sensitivity: 'base',
+        });
+
+      return direccion === 'ascending' ? resultado : -resultado;
+    });
+
+  return { insumos: filtrados, total: filtrados.length };
 }
 
 export async function getInsumosVencenEntre(fechaInicio, fechaFin) {

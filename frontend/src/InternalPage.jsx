@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AdoptionSection from './components/adopciones/AdoptionSection.jsx'
 import { inventoryActions } from './data/inventoryActions.js'
 import { sections } from './data/sections.js'
@@ -48,6 +48,13 @@ export default function InternalPage({ usuario }) {
   const [isInventoryEditOpen, setIsInventoryEditOpen] = useState(false)
   const [isInventoryDeleteOpen, setIsInventoryDeleteOpen] = useState(false)
   const [selectedInventoryCount, setSelectedInventoryCount] = useState(0)
+  const [exportadorInsumos, setExportadorInsumos] = useState(null)
+  const [exportandoInsumos, setExportandoInsumos] = useState(false)
+
+  const actualizarExportadorInsumos = useCallback((exportador, exportando) => {
+    setExportadorInsumos(() => exportador)
+    setExportandoInsumos(exportando)
+  }, [])
 
   useEffect(() => {
     const syncSectionWithPath = () => {
@@ -145,7 +152,8 @@ export default function InternalPage({ usuario }) {
                     disabled={
                       section.id === 'inventario' &&
                       ((action === 'Modificar Registro' && selectedInventoryCount !== 1) ||
-                        (action === 'Eliminar Registro' && selectedInventoryCount === 0))
+                        (action === 'Eliminar Registro' && selectedInventoryCount === 0) ||
+                        (action === 'Exportar Registros' && (!exportadorInsumos || exportandoInsumos)))
                     }
                     onClick={
                       section.id !== 'inventario'
@@ -156,10 +164,14 @@ export default function InternalPage({ usuario }) {
                             ? () => setIsInventoryEditOpen(true)
                             : action === 'Eliminar Registro'
                               ? () => setIsInventoryDeleteOpen(true)
-                            : undefined
+                              : action === 'Exportar Registros'
+                                ? () => exportadorInsumos?.()
+                                : undefined
                     }
                   >
-                    {action}
+                    {action === 'Exportar Registros' && exportandoInsumos
+                      ? 'Exportando...'
+                      : action}
                   </button>
                 ))}
             </div>
@@ -185,6 +197,7 @@ export default function InternalPage({ usuario }) {
               isDeleteModalOpen={isInventoryDeleteOpen}
               onCloseDeleteModal={() => setIsInventoryDeleteOpen(false)}
               onSelectionCountChange={setSelectedInventoryCount}
+              onExportadorChange={actualizarExportadorInsumos}
             />
           )}
           {section.id === 'donaciones' && activeSection === 'donaciones' && (

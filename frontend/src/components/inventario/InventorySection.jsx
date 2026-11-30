@@ -18,6 +18,7 @@ export default function InventorySection({
   isDeleteModalOpen,
   onCloseDeleteModal,
   onSelectionCountChange,
+  onExportadorChange,
 }) {
   const [insumos, setInsumos] = useState([])
   const [status, setStatus] = useState('loading')
@@ -284,6 +285,7 @@ export default function InventorySection({
               puedeEditar={puedeEditar}
               terminandoId={terminandoId}
               onMarcarTerminado={marcarTerminado}
+              onExportadorChange={onExportadorChange}
             />
           </div>
           {vista === 'movimientos' && (
