@@ -11,7 +11,7 @@ const incluir = { usuario: usuarioPublico, insumos: true, cuenta: cuentaPublica 
 // Desde qué estado se puede pasar a cuáles
 const TRANSICIONES = {
   pendiente: ['agendada', 'confirmada', 'rechazada'],
-  agendada: ['confirmada'],
+  agendada: ['confirmada', 'rechazada'],
   confirmada: [],
   rechazada: [],
 };
@@ -258,16 +258,12 @@ export const confirmarDonacion = async (id, { insumos }, usuario, archivo) => {
   return confirmada;
 };
 
-// Solo las donaciones monetarias pendientes se pueden rechazar.
+
 export const rechazarDonacion = async (id, usuario) => {
   const donacion = await obtenerDonacion(id);
-  if (donacion.tipo_donacion !== 'monetaria') {
-    throw new HttpError(409, 'Solo las donaciones monetarias se pueden rechazar');
-  }
   verificarTransicion(donacion.estado, 'rechazada');
   await verificarPermiso(donacion, usuario);
 
-  // El "where estado" evita que dos voluntarios actúen a la vez (uno confirma y el otro rechaza)
   const { count } = await prisma.donaciones.updateMany({
     where: { id_donacion: id, estado: donacion.estado },
     data: { estado: 'rechazada' },

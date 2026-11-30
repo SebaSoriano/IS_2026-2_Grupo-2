@@ -37,5 +37,4 @@ export const puedeConfirmar = (donacion, usuario) => {
 // las monetarias web piden la captura de la transferencia al confirmarlas
 export const requiereCaptura = (donacion) => donacion.tipo_donacion === 'monetaria' && donacion.origen === 'web'
 
-export const puedeRechazar = (donacion, usuario) =>
-  donacion.tipo_donacion === 'monetaria' && donacion.estado === 'pendiente' && puedeConfirmar(donacion, usuario)
+export const puedeRechazar = (donacion, usuario) => puedeConfirmar(donacion, usuario)
