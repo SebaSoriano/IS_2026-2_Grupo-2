@@ -377,12 +377,12 @@
   justify-content: space-between;
   padding: 14px 20px;
   border-radius: 8px 8px 0 0;
-  background: #3ba5a3;
+  background: #fff;
 }
 
 .modal__header h2 {
   margin: 0;
-  color: #fff;
+  color: #10494b;
   font-size: 20px;
 }
 
@@ -645,7 +645,7 @@
 
 .hour-picker__value.is-empty {
   color: #536d6e;
-  font-size: 15px;
+  font-size: 18px;
 }
 
 .hour-picker__clear {
