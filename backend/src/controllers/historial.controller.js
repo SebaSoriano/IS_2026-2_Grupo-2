@@ -1,6 +1,6 @@
 import * as historialService from '../services/historial.service.js';
 import { enviarPdfTabla } from '../services/historial-pdf.service.js';
-import { fechaChilena } from '../utils/fechas.js';
+import { fechaChilena, fechaDesdeTexto } from '../utils/fechas.js';
 
 // los controladores solo reciben la petición, llaman al servicio y responden
 
@@ -18,7 +18,7 @@ export const getVeterinarios = async (req, res) => {
 
 // "2025-03-06" -> "06-03-2025". Los periodos más cortos ("2025" o "2025-03") se dejan igual.
 const periodoChileno = (texto) =>
-  texto.length === 10 ? fechaChilena(new Date(`${texto}T00:00:00.000Z`)) : texto;
+  texto.length === 10 ? fechaChilena(fechaDesdeTexto(texto)) : texto;
 
 // GET /api/historial/pdf
 // Descarga la tabla del historial en PDF, con los mismos filtros que la tabla de la página.
