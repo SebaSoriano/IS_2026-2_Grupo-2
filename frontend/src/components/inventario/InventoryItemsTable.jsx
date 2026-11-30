@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { descargarInsumosPdf } from '../../services/api.js'
 import { ESTADOS_INSUMO, estadoInsumo, textoEstadoEnvase } from '../../utils/insumos.js'
 
 function formatDate(value) {
@@ -67,11 +68,14 @@ export default function InventoryItemsTable({
   puedeEditar,
   terminandoId,
   onMarcarTerminado,
+  onExportadorChange,
 }) {
   const [sort, setSort] = useState({ key: 'id', direction: 'ascending' })
   const [search, setSearch] = useState('')
   // '' = todos los estados; si no, la clave de un estado (vigente, por_vencer, vencido, agotado)
   const [estadoFiltro, setEstadoFiltro] = useState('')
+  const [exportando, setExportando] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState('')
   const [pagina, setPagina] = useState(1)
   const normalizedQuery = normalizeSearchValue(search.trim())
 
@@ -129,6 +133,28 @@ export default function InventoryItemsTable({
     }))
   }
 
+  const exportarPdf = useCallback(async () => {
+    setErrorExportacion('')
+    setExportando(true)
+    try {
+      await descargarInsumosPdf({
+        busqueda: search.trim(),
+        estado: estadoFiltro,
+        orden: sort.key,
+        direccion: sort.direction,
+      })
+    } catch (error) {
+      setErrorExportacion(error.message)
+    } finally {
+      setExportando(false)
+    }
+  }, [search, estadoFiltro, sort])
+
+  useEffect(() => {
+    onExportadorChange?.(exportarPdf, exportando)
+    return () => onExportadorChange?.(null, false)
+  }, [exportando, exportarPdf, onExportadorChange])
+
   const totalPaginas = Math.max(1, Math.ceil(sortedInsumos.length / REGISTROS_POR_PAGINA))
   const inicio = (pagina - 1) * REGISTROS_POR_PAGINA
   const insumosPagina = sortedInsumos.slice(inicio, inicio + REGISTROS_POR_PAGINA)
@@ -143,6 +169,7 @@ export default function InventoryItemsTable({
         <span>Buscar insumos</span>
         <input
           type="search"
+          maxLength={255}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -166,6 +193,11 @@ export default function InventoryItemsTable({
           ))}
         </select>
       </label>
+      {errorExportacion && (
+        <p className="inventory-error" role="alert">
+          No se pudo exportar el inventario: {errorExportacion}
+        </p>
+      )}
       <div className="inventory-table-scroll">
         <table className="inventory-table">
           <caption>Insumos registrados en el inventario</caption>

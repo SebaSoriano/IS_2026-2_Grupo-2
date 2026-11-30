@@ -158,3 +158,22 @@ export const updateInsumoSchema = insumoSchema
     }
   })
   .refine((data) => Object.keys(data).length > 0, 'Debe enviar al menos un campo para modificar');
+
+export const exportarInsumosPdfSchema = z.object({
+  busqueda: z.string().trim().max(255, 'La búsqueda no puede superar 255 caracteres').default(''),
+  estado: z.union([
+    z.literal(''),
+    z.enum(['vigente', 'por_vencer', 'vencido', 'agotado']),
+  ]).default(''),
+  orden: z.enum([
+    'id',
+    'tipo_insumo',
+    'marca',
+    'descripcion',
+    'cantidad',
+    'fecha_ingreso',
+    'fecha_vencimiento',
+    'usuario',
+  ]).default('id'),
+  direccion: z.enum(['ascending', 'descending']).default('ascending'),
+}).strict();
