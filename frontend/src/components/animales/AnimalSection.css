@@ -2,23 +2,10 @@
   min-width: 0;
 }
 
-.animal-table-scroll {
-  overflow-x: auto;
-  border: 1px solid #c3eeee;
-  border-radius: 8px;
-}
-
 .animal-table {
   width: 100%;
   border-collapse: collapse;
   color: #173d3e;
-  text-align: left;
-}
-
-.animal-table caption {
-  padding: 12px;
-  color: #173d3e;
-  font-weight: 700;
   text-align: left;
 }
 
@@ -48,6 +35,10 @@
 
 .animal-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.animal-tarjetas-pagina {
+  padding: 0 12px 12px;
 }
 
 .animal-table-empty {
