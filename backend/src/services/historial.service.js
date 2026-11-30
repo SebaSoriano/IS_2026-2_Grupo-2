@@ -124,7 +124,7 @@ export const getHistoriales = async (filtros) => {
 
 // Máximo de registros que se ponen en el PDF de la tabla (unas 40 páginas).
 // Si hay más, el PDF incluye los más recientes y lo avisa en el encabezado.
-export const MAXIMO_REGISTROS_PDF = 1000;
+const MAXIMO_REGISTROS_PDF = 1000;
 
 // Registros para exportar a PDF: los mismos filtros y el mismo orden que la tabla,
 // pero sin páginas (todos los que coinciden, hasta MAXIMO_REGISTROS_PDF).

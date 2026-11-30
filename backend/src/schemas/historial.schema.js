@@ -4,7 +4,6 @@ import { MAX_ID } from './idParam.schema.js';
 import { FECHA_MINIMA, hoy, formatoPeriodo, inicioPeriodo, finPeriodo } from '../utils/fechas.js';
 import { contieneLetra } from '../utils/texto.js';
 
-// contieneLetra revisa que el texto tenga al menos una letra
 const MENSAJE_LETRA = 'Debe tener al menos una letra';
 
 // reglas para las columnas de la tabla "historial_medico" que se pueden escribir.
@@ -61,8 +60,8 @@ export const updateHistorialSchema = historialSchema
   .refine((datos) => Object.keys(datos).length > 0, 'Debe enviar al menos un campo para modificar');
 
 
-// Columnas por las que se puede ordenar la tabla del historial
-export const COLUMNAS_ORDENABLES = ['animal', 'especie', 'tratamiento', 'fecha', 'veterinario', 'insumos', 'observaciones'];
+// columnas por las que se puede ordenar la tabla del historial
+const COLUMNAS_ORDENABLES = ['animal', 'especie', 'tratamiento', 'fecha', 'veterinario', 'insumos', 'observaciones'];
 
 // Valida un periodo (AAAA, AAAA-MM o AAAA-MM-DD) y que la fecha exista de verdad.
 const periodo = z.string()
