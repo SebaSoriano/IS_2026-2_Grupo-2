@@ -1,9 +1,11 @@
-import { crearTurno } from '../services/turno.service.js';
-import { actualizarTurno } from '../services/turno.service.js';
-import { eliminarTurno } from '../services/turno.service.js';
-import { marcarAsistenciaTurno } from '../services/turno.service.js';
-import { obtenerTurnoParaLlegada, registrarLlegada } from '../services/turno.service.js';
-
+import {
+  crearTurno,
+  actualizarTurno,
+  eliminarTurno,
+  marcarAsistenciaTurno,
+  obtenerTurnoParaLlegada,
+  registrarLlegada,
+} from '../services/turno.service.js';
 
 export const crearTurnoController = async (req, res, next) => {
   try {
@@ -13,7 +15,6 @@ export const crearTurnoController = async (req, res, next) => {
     next(error);
   }
 };
-
 
 export const actualizarTurnoController = async (req, res, next) => {
   try {
