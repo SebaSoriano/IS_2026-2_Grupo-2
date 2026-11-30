@@ -243,7 +243,7 @@ const [detalle, setDetalle] = useState(null)
                     <select value={filtros[clave]} onChange={(event) => cambiarFiltro(clave, event.target.value)}>
                       <option value="">Todos</option>
                       {opciones.map((opcion) => (
-                        <option key={opcion} value={opcion}>{opcion}</option>
+                        <option key={opcion} value={opcion}>{opcion.charAt(0).toUpperCase() + opcion.slice(1)}</option>
                       ))}
                     </select>
                   </label>
