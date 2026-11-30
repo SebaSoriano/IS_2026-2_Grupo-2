@@ -1,6 +1,7 @@
 import prisma from '../config/prisma.js'
 import { HttpError } from '../middlewares/error.middleware.js'
 import { isLowStock, sendLowStockNotification } from './email.service.js'
+import { estaVencido, fechaChilena } from '../utils/fechas.js'
 
 const incluirConsumoDiario = {
   usuario: {
@@ -50,6 +51,13 @@ async function validarInsumos(tx, insumos) {
     const insumo = insumoPorId.get(id_insumo)
     if (!insumo) {
       throw new HttpError(400, `El insumo con id ${id_insumo} no existe en el inventario`)
+    }
+
+    if (estaVencido(insumo.fecha_vencimiento)) {
+      throw new HttpError(
+        409,
+        `"${insumo.descripcion ?? insumo.tipo_insumo}" está vencido (venció el ${fechaChilena(insumo.fecha_vencimiento)}): retíralo del inventario`,
+      )
     }
 
     if (insumo.tipo_control === 'estado') {

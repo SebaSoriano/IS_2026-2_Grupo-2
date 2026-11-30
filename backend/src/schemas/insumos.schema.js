@@ -1,7 +1,13 @@
 import { z } from 'zod';
+import { hoy } from '../utils/fechas.js';
 
 const fecha = z.string()
   .refine((value) => !Number.isNaN(new Date(value).getTime()), 'Debe ser una fecha válida')
+  .refine((value) => {
+    const fechaIso = /^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(value)?.[1];
+    if (fechaIso) return fechaIso <= hoy().toISOString().slice(0, 10);
+    return new Date(value) <= new Date();
+  }, 'La fecha de ingreso no puede ser futura')
   .transform((value) => new Date(value));
 
 function getTomorrowDateString() {

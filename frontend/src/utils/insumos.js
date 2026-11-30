@@ -1,4 +1,44 @@
 // Funciones para mostrar los insumos del inventario
+import { hoyIso } from './fechas.js'
+
+// días de aviso antes del vencimiento: el mismo plazo del correo que envía el backend
+// (WARNING_DAYS en insumo-expiration-notifier.service.js)
+const DIAS_POR_VENCER = 7
+
+// estados que se calculan para cada insumo (no se guardan en la base de datos)
+export const ESTADOS_INSUMO = [
+  { clave: 'vigente', texto: 'Vigente' },
+  { clave: 'por_vencer', texto: 'Por vencer' },
+  { clave: 'vencido', texto: 'Vencido' },
+  { clave: 'agotado', texto: 'Agotado' },
+]
+
+// un insumo está vencido si su fecha de vencimiento (AAAA-MM-DD) es hoy o anterior.
+// Comparar textos AAAA-MM-DD funciona porque el año va primero, después el mes y después el día.
+export function estaVencido(insumo) {
+  return insumo.fecha_vencimiento != null && insumo.fecha_vencimiento.slice(0, 10) <= hoyIso()
+}
+
+// Estado de un insumo para mostrarlo en la tabla de inventario:
+// agotado (no queda stock) > vencido > por vencer (vence en los próximos 7 días) > vigente.
+// Un lote agotado va primero porque ya no hay nada que retirar, aunque su fecha haya pasado.
+export function estadoInsumo(insumo) {
+  const sinStock =
+    insumo.cantidad === 0 || (insumo.tipo_control === 'estado' && insumo.estado_envase === 'terminado')
+  const estado = (clave) => ESTADOS_INSUMO.find((item) => item.clave === clave)
+
+  if (sinStock) return estado('agotado')
+  if (estaVencido(insumo)) return estado('vencido')
+
+  if (insumo.fecha_vencimiento != null) {
+    const limite = new Date()
+    limite.setDate(limite.getDate() + DIAS_POR_VENCER)
+    if (insumo.fecha_vencimiento.slice(0, 10) <= limite.toLocaleDateString('en-CA')) {
+      return estado('por_vencer')
+    }
+  }
+  return estado('vigente')
+}
 
 // nombre que se muestra de cada insumo. La tabla Insumo no tiene una columna "nombre",
 // así que se usa la descripción (que es lo más específico) y, si no tiene, el tipo.

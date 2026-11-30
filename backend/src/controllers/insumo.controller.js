@@ -81,6 +81,9 @@ export async function updateInsumo(req, res) {
   try {
     const previousInsumo = await getInsumoById(id);
     if (!previousInsumo) return res.status(404).json({ error: 'Insumo no encontrado' });
+    if (previousInsumo.dado_de_baja_en) {
+      return res.status(409).json({ error: 'El insumo está dado de baja y no se puede modificar' });
+    }
 
     const insumo = await updateInsumoRecord(id, req.body);
     if (
@@ -120,14 +123,14 @@ export async function removeInsumo(req, res) {
   if (id === null) return res.status(400).json({ error: 'El id debe ser un entero positivo' });
 
   try {
-    await deleteInsumoRecord(id);
+    const resultado = await deleteInsumoRecord(id, req.usuario.rut);
+    // 204: se borró de verdad. 200: tenía historial o movimientos asociados, así que se dio de baja
+    // (deja de aparecer en el inventario, pero el historial se conserva)
+    if (resultado.dadoDeBaja) return res.status(200).json(resultado);
     return res.status(204).end();
   } catch (error) {
-    // P2003 al borrar significa que otra tabla todavía apunta a este insumo
-    if (error.code === 'P2003') {
-      return res.status(409).json({
-        error: 'No se puede eliminar el insumo porque está asociado a un historial médico o a un consumo diario',
-      });
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message });
     }
     return handleDatabaseError(error, res);
   }
